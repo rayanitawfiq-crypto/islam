@@ -20,16 +20,25 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Restore clean files & disable debug signingConfig
+      - name: Restore clean files, disable debug signingConfig & ensure default_web_client_id
         run: |
-          git checkout -- app/build.gradle.kts
+          git checkout -- app/build.gradle.kts app/src/main/res/values/strings.xml
           python3 -c '
           from pathlib import Path
           import re
-          p = Path("app/build.gradle.kts")
-          text = p.read_text(encoding="utf-8")
-          text = re.sub(r"signingConfig\s*=\s*[^\r\n]+", "", text)
-          p.write_text(text, encoding="utf-8")
+
+          gradle_path = Path("app/build.gradle.kts")
+          gradle_text = gradle_path.read_text(encoding="utf-8")
+          gradle_text = re.sub(r"signingConfig\s*=\s*[^\r\n]+", "", gradle_text)
+          gradle_path.write_text(gradle_text, encoding="utf-8")
+
+          strings_path = Path("app/src/main/res/values/strings.xml")
+          strings_text = strings_path.read_text(encoding="utf-8")
+          if "default_web_client_id" not in strings_text:
+              entry = '\''    <string name="default_web_client_id" translatable="false">placeholder_web_client_id</string>\n'\''
+              if "</resources>" in strings_text:
+                  strings_text = strings_text.replace("</resources>", entry + "</resources>", 1)
+              strings_path.write_text(strings_text, encoding="utf-8")
           '
 
       - name: Build Debug APK
