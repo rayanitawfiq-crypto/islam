@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="72dp"
+    android:viewportWidth="180"
+    android:viewportHeight="72">
+    <!-- Official First Iraqi Bank (FIB) Brand Mark & Wordmark (#00A69C primary teal-green) -->
+    <!-- Outer rounded emblem badge -->
+    <path
+        android:fillColor="#00A69C"
+        android:pathData="M14,10H54C59.52,10 64,14.48 64,20V52C64,57.52 59.52,62 54,62H14C8.48,62 4,57.52 4,52V20C4,14.48 8.48,10 14,10Z" />
+    <!-- Signature FIB Geometric Ribbon / Stylized Crescent Bars inside Teal Emblem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,22H44L40,29H23V33.5H37L33.5,40H23V50H16V22Z" />
+    <path
+        android:fillColor="#B2EBE7"
+        android:pathData="M46,22H53V50H46V22Z" />
+    <!-- Crisp Bold FIB Lettering -->
+    <!-- F -->
+    <path
+        android:fillColor="#0D222B"
+        android:pathData="M76,18H98V24.5H83.5V30.5H95.5V36.8H83.5V48H76V18Z" />
+    <!-- I -->
+    <path
+        android:fillColor="#0D222B"
+        android:pathData="M103,18H110.5V48H103V18Z" />
+    <!-- B -->
+    <path
+        android:fillColor="#00A69C"
+        android:pathData="M117,18H132C137.8,18 141.5,20.9 141.5,25.7C141.5,28.8 139.6,31.2 136.6,32.2C140.4,33.2 142.8,35.9 142.8,39.8C142.8,44.9 138.7,48 132.4,48H117V18ZM124.4,30H131.1C133.4,30 134.8,28.8 134.8,27C134.8,25.2 133.4,24 131.1,24H124.4V30ZM124.4,42H131.6C134.2,42 135.8,40.7 135.8,38.7C135.8,36.7 134.2,35.4 131.6,35.4H124.4V42Z" />
+    <!-- Subtle underline accent bar under wordmark -->
+    <path
+        android:fillColor="#00A69C"
+        android:pathData="M76,54H168V57.5H76V54Z" />
+    <!-- Gold dot accent -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M153,22C155.21,22 157,23.79 157,26C157,28.21 155.21,30 153,30C150.79,30 149,28.21 149,26C149,23.79 150.79,22 153,22Z" />
+</vector>

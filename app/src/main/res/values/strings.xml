@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Islam</string>
+    <string name="widget_name">Prayer Times</string>
+    <string name="widget_description">Shows today\'s next prayer and daily prayer times offline.</string>
+
+    <!-- Navigation -->
+    <string name="nav_prayer">Prayer</string>
+    <string name="nav_quran">Quran</string>
+    <string name="nav_qibla">Qibla</string>
+    <string name="nav_dhikr">Dhikr</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_back">Back</string>
+
+    <!-- Prayers -->
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_sunrise">Sunrise</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+
+    <!-- Prayer Screen -->
+    <string name="next_prayer_label">Next Prayer</string>
+    <string name="prayer_times_in">Prayer times in</string>
+    <string name="monthly_timetable_for_month">Prayer times for %1$s</string>
+    <string name="time_remaining">Remaining</string>
+    <string name="tomorrow_suffix">Tomorrow</string>
+    <string name="gps_badge">GPS</string>
+    <string name="manual_badge">Manual</string>
+    <string name="btn_change_location">Location</string>
+    <string name="btn_monthly_timetable">Timetable</string>
+    <string name="btn_calculation_settings">Calculation</string>
+    <string name="btn_notifications">Alerts</string>
+    <string name="location_permission_needed">Location permission not granted. Using saved city or search manually.</string>
+    <string name="location_updating">Finding location on device…</string>
+    <string name="location_failed">Could not read GPS location. Select a city manually.</string>
+    <string name="grant_location">Allow GPS</string>
+
+    <!-- City Search -->
+    <string name="city_search_title">Select Location</string>
+    <string name="city_search_hint">Search city or country…</string>
+    <string name="use_current_gps">Use Current GPS Location</string>
+    <string name="offline_gps_note">Location stays privately on your device.</string>
+    <string name="no_cities_found">No matching cities in offline directory.</string>
+
+    <!-- Monthly Timetable -->
+    <string name="monthly_title">Monthly Timetable</string>
+    <string name="prev_month">Previous Month</string>
+    <string name="next_month">Next Month</string>
+    <string name="col_day">Day</string>
+
+    <!-- Calculation Settings -->
+    <string name="calc_title">Prayer Calculation</string>
+    <string name="calc_method_section">Calculation Method</string>
+    <string name="calc_asr_section">Asr Juristic Method</string>
+    <string name="madhab_shafi">Shafi\'i / Maliki / Hanbali (Standard)</string>
+    <string name="madhab_hanafi">Hanafi (Later Asr)</string>
+    <string name="calc_high_lat_section">High Latitude Rule</string>
+    <string name="high_lat_middle">Middle of the Night</string>
+    <string name="high_lat_seventh">One-Seventh of the Night</string>
+    <string name="high_lat_twilight">Twilight Angle</string>
+    <string name="calc_adjustments_section">Minute Adjustments</string>
+    <string name="calc_hijri_offset">Hijri Date Adjustment (Days)</string>
+    <string name="calc_time_format">24-Hour Clock</string>
+    <string name="minutes_unit">%1$d min</string>
+
+    <!-- Calculation Methods -->
+    <string name="method_iraq_awqaf">Iraq &amp; Kurdistan Awqaf</string>
+    <string name="method_mwl">Muslim World League</string>
+    <string name="method_umm_al_qura">Umm al-Qura University, Makkah</string>
+    <string name="method_egyptian">Egyptian General Authority</string>
+    <string name="method_karachi">University of Islamic Sciences, Karachi</string>
+    <string name="method_turkey">Diyanet (Turkey)</string>
+    <string name="method_north_america">ISNA (North America)</string>
+    <string name="method_dubai">Dubai / UAE</string>
+    <string name="method_kuwait">Kuwait</string>
+    <string name="method_qatar">Qatar</string>
+    <string name="method_singapore">MUIS (Singapore)</string>
+    <string name="method_moonsighting">Moonsighting Committee</string>
+
+    <!-- Notifications -->
+    <string name="notif_settings_title">Prayer Notifications</string>
+    <string name="channel_adhan_name">Adhan Playback</string>
+    <string name="channel_adhan_desc">Plays your selected Adhan when prayer time arrives.</string>
+    <string name="channel_default_name">Standard Prayer Alerts</string>
+    <string name="channel_default_desc">Default notification tone at prayer times.</string>
+    <string name="channel_silent_name">Silent Prayer Alerts</string>
+    <string name="channel_silent_desc">Visual notification only without sound.</string>
+    <string name="channel_pre_name">Pre-Prayer Reminders</string>
+    <string name="channel_pre_desc">Optional reminder before each prayer.</string>
+    <string name="notif_prayer_title">Time for %1$s</string>
+    <string name="notif_preview_title">Preview: %1$s Adhan</string>
+    <string name="notif_pre_title">%1$s in %2$d min</string>
+    <string name="notif_adhan_playing_body">Adhan audio playing</string>
+    <string name="notif_fallback_body">Adhan file missing — playing system alarm tone fallback.</string>
+    <string name="alert_mode_adhan">Adhan</string>
+    <string name="alert_mode_default">Default</string>
+    <string name="alert_mode_silent">Silent</string>
+    <string name="alert_mode_off">Off</string>
+    <string name="sound_adhan_makkah">Makkah</string>
+    <string name="sound_adhan_madinah">Madinah</string>
+    <string name="sound_adhan_fajr">Fajr</string>
+    <string name="btn_stop_adhan">Stop</string>
+    <string name="btn_preview_sound">Preview</string>
+    <string name="btn_allow">Allow</string>
+    <string name="btn_open_settings">Settings</string>
+    <string name="btn_test_now">Test Now</string>
+    <string name="btn_test_5s">Test in 5s</string>
+    <string name="notif_permissions_section">Permissions &amp; Reliability</string>
+    <string name="perm_notifications_title">Notifications Permission</string>
+    <string name="perm_exact_alarms_title">Exact Prayer Alarms</string>
+    <string name="perm_battery_title">Unrestricted Background / Doze</string>
+    <string name="perm_status_ok">Enabled</string>
+    <string name="perm_status_needed">Action Recommended</string>
+    <string name="doze_oem_note">On Samsung, Xiaomi, Oppo, or Vivo devices, disable app sleeping or enable Autostart in system settings so alarms fire on time after restart.</string>
+    <string name="notif_general_section">General Controls</string>
+    <string name="master_mute_title">Master Mute</string>
+    <string name="master_mute_desc">Silence all prayer sounds while keeping visual alerts.</string>
+    <string name="pre_reminder_title">Pre-Prayer Reminder</string>
+    <string name="notif_per_prayer_section">Per-Prayer Alert</string>
+    <string name="missing_adhan_files_title">Adhan Audio Files Needed</string>
+    <string name="missing_adhan_files_desc">Missing: %1$s. Using system tone fallback until you add licensed MP3/OGG files to app/src/main/res/raw/.</string>
+
+    <!-- Quran -->
+    <string name="quran_page_label">Page %1$d / 604</string>
+    <string name="quran_juz_label">Juz %1$d</string>
+    <string name="quran_continue_reading">Continue Reading · Page %1$d</string>
+    <string name="quran_surahs">Surahs</string>
+    <string name="quran_juz">Juz</string>
+    <string name="quran_bookmarks">Bookmarks</string>
+    <string name="quran_search">Search</string>
+    <string name="quran_search_hint">Search downloaded verses or surahs…</string>
+    <string name="quran_theme_emerald">Emerald</string>
+    <string name="quran_theme_light">Parchment</string>
+    <string name="quran_theme_sepia">Sepia</string>
+    <string name="quran_theme_night">Night</string>
+    <string name="quran_mode_silent">Silent</string>
+    <string name="quran_mode_audio">Audio</string>
+    <string name="quran_reciter">Reciter</string>
+    <string name="quran_repeat_off">No Repeat</string>
+    <string name="quran_repeat_ayah">Repeat Ayah</string>
+    <string name="quran_repeat_page">Repeat Page</string>
+    <string name="quran_download_page">Download Page</string>
+    <string name="quran_download_full">Download Full Quran</string>
+    <string name="quran_downloading">Downloading verified source…</string>
+    <string name="quran_missing_title">Load This Mushaf Page</string>
+    <string name="quran_missing_desc">Connect to the internet to load this verified Uthmani Quran page automatically, or download all pages for offline reading.</string>
+    <string name="quran_font_notice">Uthmani Calligraphy</string>
+    <string name="quran_translation_title">Translation</string>
+    <string name="quran_tafsir_title">Tafsir</string>
+    <string name="quran_tafsir_missing">Tafsir not downloaded for this page yet. Tap Download Page while online.</string>
+    <string name="quran_play_from_ayah">Play from Ayah</string>
+    <string name="quran_offline_audio">Download Audio</string>
+    <string name="quran_no_internet">No internet connection. Connect to download verified Quran pages or audio.</string>
+    <string name="quran_integrity_verified">Verified Uthmani Mushaf</string>
+    <string name="quran_ayah_count">%1$d Ayahs</string>
+    <string name="quran_save_position">Save Place</string>
+    <string name="quran_saved_confirmation">Reading place saved automatically</string>
+    <string name="quran_saved_at_label">Saved: %1$s</string>
+    <string name="quran_pause_audio">Pause</string>
+    <string name="quran_resume_audio">Resume</string>
+    <string name="quran_stop_ayah_end">Stop at Ayah end</string>
+    <string name="quran_prev_ayah">Previous Ayah</string>
+    <string name="quran_next_ayah">Next Ayah</string>
+    <string name="quran_font_style">Quran Font</string>
+    <string name="quran_font_scheherazade">Scheherazade</string>
+    <string name="quran_font_amiri">Amiri</string>
+    <string name="quran_font_noto">Noto Naskh</string>
+    <string name="quran_show_translation">Show Translation in Reader</string>
+    <string name="quran_bookmark_here">Save Stop Point Here</string>
+    <string name="quran_loading_page">Loading Quran page…</string>
+
+    <!-- Qibla -->
+    <string name="qibla_bearing_label">Qibla Bearing</string>
+    <string name="qibla_distance_label">Distance to Kaaba</string>
+    <string name="qibla_distance_km">%1$d km</string>
+    <string name="qibla_aligned">Aligned with Qibla</string>
+    <string name="qibla_turn_right">Turn right %1$d°</string>
+    <string name="qibla_turn_left">Turn left %1$d°</string>
+    <string name="qibla_calibration_title">Compass Calibration</string>
+    <string name="qibla_calibration_desc">Move your phone slowly in a figure-8 motion away from magnetic cases or metal.</string>
+    <string name="qibla_no_sensor_title">No Magnetometer Detected</string>
+    <string name="qibla_no_sensor_desc">Your device has no magnetic compass sensor. Use the true-north bearing (%1$d°) shown above with a physical compass or sun direction.</string>
+    <string name="qibla_accuracy_low">Low sensor accuracy — calibrate</string>
+    <string name="qibla_accuracy_good">Compass accuracy good</string>
+    <string name="qibla_haptic_toggle">Vibrate When Aligned</string>
+
+    <!-- Dhikr -->
+    <string name="dhikr_tab_adhkar">Adhkar</string>
+    <string name="dhikr_tab_tasbih">Tasbih</string>
+    <string name="dhikr_cat_morning">Morning</string>
+    <string name="dhikr_cat_evening">Evening</string>
+    <string name="dhikr_cat_after_prayer">After Prayer</string>
+    <string name="dhikr_cat_sleep">Sleep</string>
+    <string name="dhikr_missing_title">Verified Adhkar Pack Needed</string>
+    <string name="dhikr_missing_desc">This app never generates hadith or adhkar with AI. Place a verified Hisn al-Muslim JSON pack at app/src/main/assets/adhkar/adhkar_pack.json (with authentic source references) to browse Morning, Evening, After-Prayer, and Sleep adhkar offline.</string>
+    <string name="tasbih_total">Total: %1$d</string>
+    <string name="tasbih_today">Today: %1$d</string>
+    <string name="tasbih_target">Target: %1$d</string>
+    <string name="tasbih_free">Free</string>
+    <string name="tasbih_reset">Reset</string>
+    <string name="tasbih_tap_hint">Tap anywhere on counter</string>
+
+    <!-- Learn -->
+    <string name="learn_letters">Letters</string>
+    <string name="learn_harakat">Harakat &amp; Madd</string>
+    <string name="learn_tajweed">Tajweed</string>
+    <string name="learn_quiz">Quiz</string>
+    <string name="learn_isolated">Isolated</string>
+    <string name="learn_initial">Initial</string>
+    <string name="learn_medial">Medial</string>
+    <string name="learn_final">Final</string>
+    <string name="learn_listen">Listen</string>
+    <string name="learn_quiz_score">Score: %1$d / %2$d</string>
+    <string name="learn_quiz_best">Best Score: %1$d%%</string>
+    <string name="learn_quiz_next">Next Question</string>
+    <string name="learn_quiz_restart">New Quiz</string>
+    <string name="learn_progress_summary">Completed Lessons: %1$d / %2$d</string>
+    <string name="learn_mark_complete">Mark Completed</string>
+    <string name="learn_completed">Completed</string>
+
+    <!-- Settings & Legal -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_prayer_calc">Prayer Calculation Rules</string>
+    <string name="settings_notifications">Prayer Notifications &amp; Sounds</string>
+    <string name="settings_quran_reciter">Default Quran Reciter</string>
+    <string name="settings_downloads">Offline Downloads &amp; Storage</string>
+    <string name="settings_licenses">Licenses &amp; Verified Sources</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="downloads_pages_cached">Cached Mushaf Pages: %1$d / 604</string>
+    <string name="downloads_audio_cached">Audio Files Cached: %1$d (%2$s)</string>
+    <string name="downloads_clear_audio">Clear Cached Audio</string>
+    <string name="downloads_clear_quran">Clear Cached Quran Pages</string>
+
+    <!-- Nearby Mosques -->
+    <string name="mosques_nearby_title">Nearby Mosques</string>
+    <string name="mosques_count">%1$d Mosques</string>
+    <string name="mosques_tab_list">List</string>
+    <string name="mosques_tab_map">Map</string>
+    <string name="mosque_nearest">Nearest</string>
+    <string name="distance_meters">%1$d m</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="mosque_default_name">Mosque</string>
+    <string name="mosque_street_unknown">Street not listed</string>
+    <string name="mosques_searching">Searching map for nearby mosques…</string>
+    <string name="mosques_empty">No mosques mapped within %1$d km yet.</string>
+    <string name="mosques_offline_error">Connect to the internet to search nearby mosques on the map.</string>
+    <string name="mosques_retry">Retry</string>
+    <string name="mosques_directions">Directions</string>
+    <string name="mosques_open_maps_failed">No maps app installed on device.</string>
+    <string name="mosques_refresh">Refresh</string>
+    <string name="mosques_using_gps">Using your live GPS location</string>
+    <string name="mosques_using_city">Near %1$s</string>
+
+    <!-- Settings Reference Redesign -->
+    <string name="settings_main_essentials">Main Essentials</string>
+    <string name="settings_about_section">About &amp; Support</string>
+    <string name="settings_change_city">Change City</string>
+    <string name="settings_sound_alerts">Change Sound</string>
+    <string name="settings_change_language">Change Language</string>
+    <string name="settings_appearance_media">Theme, Reciter &amp; Downloads</string>
+    <string name="settings_contact_us">Contact Us</string>
+    <string name="settings_contact_body">Islam App — 100% ad-free, private, offline prayer times, Mushaf, Qibla, Nearby Mosques, and authentic Hisn al-Muslim Adhkar.</string>
+
+    <!-- Enriched Adhkar, Audio & Quranic Duas -->
+    <string name="dhikr_tab_duas">Quran Duas</string>
+    <string name="dhikr_header_subtitle">Morning &amp; evening remembrance with Saudi audio recitation and counter</string>
+    <string name="dhikr_selected_count">%1$d selected</string>
+    <string name="dhikr_audio_morning_title">Morning Adhkar Audio</string>
+    <string name="dhikr_audio_evening_title">Evening Adhkar Audio</string>
+    <string name="dhikr_audio_after_prayer_title">After-Prayer Adhkar Audio</string>
+    <string name="dhikr_audio_sleep_title">Sleep Adhkar Audio</string>
+    <string name="dhikr_audio_playing_badge">Playing</string>
+    <string name="dhikr_audio_subtitle">Listen to calming recitation by Saudi reciters</string>
+    <string name="dhikr_audio_offline_note">Connect to the internet once to cache recitation audio offline.</string>
+    <string name="dhikr_progress_title">Adhkar Progress</string>
+    <string name="dhikr_progress_subtitle">Tap the counter bar after reciting each dhikr.</string>
+    <string name="dhikr_progress_fraction">%1$d / %2$d completed</string>
+    <string name="dhikr_repeat_badge">%1$d×</string>
+    <string name="dhikr_copy">Copy</string>
+    <string name="dhikr_tap_to_count_fmt">Tap to count: %1$d / %2$d</string>
+    <string name="dua_header_subtitle">%1$d blessed supplications from the Holy Quran</string>
+    <string name="dua_filter_all">All Duas</string>
+    <string name="dua_filter_rabbana">Rabbana Duas</string>
+    <string name="dua_filter_favorites">Favorites</string>
+    <string name="dua_empty_filter">No saved favorite duas yet.</string>
+    <string name="dua_meaning_label">Meaning:</string>
+    <string name="dua_tap_to_count">Tap to count</string>
+    <string name="action_ok">OK</string>
+    <string name="settings_privacy_body">Islam contains zero ads, zero analytics, and zero third-party tracking. Your GPS coordinates and city selection stay strictly on your device to compute prayer times, Hijri dates, and Qibla direction. Internet is used only when you explicitly download Quran text, tafsir, audio recitations, or open the Nearby Mosques map.</string>
+    <string name="settings_licenses_body">• Adhan2 (Batoul Apps) — MIT License\n• Quran Text / Translation / Tafsir — AlQuran Cloud / Tanzil Uthmani (quran-uthmani, en.sahih, ar.muyassar), SHA-256 verified on download\n• Quran &amp; Adhkar Audio — EveryAyah.com Saudi Reciters (Saad Al-Ghamdi, Maher Al-Muaiqly, Abdul Rahman Al-Sudais) &amp; HisnMuslim.com (Sheikh Hamad Al-Durayhim)\n• Nearby Mosques &amp; Map — MapLibre Native SDK (BSD-2-Clause), OpenFreeMap vector tiles, OpenStreetMap Overpass API &amp; Nominatim (© OpenStreetMap contributors, ODbL)\n• Typography — Plus Jakarta Sans, Amiri, Noto Naskh Arabic (SIL Open Font License 1.1); optional KFGQPC Uthmanic Hafs\n• Jetpack Compose, Room, DataStore, Navigation, Glance (Apache 2.0)</string>
+    <string name="settings_support_app">Support the App (Donate)</string>
+    <string name="donate_bank_name">First Iraqi Bank (FIB)</string>
+    <string name="donate_subtitle">Your generous contribution helps keep the Islam app completely free, ad-free, and continuously improved for Muslims everywhere.</string>
+    <string name="donate_fib_account_label">FIB Account / Transfer Number</string>
+    <string name="donate_copy_number">Copy Number</string>
+    <string name="donate_copied">FIB number copied to clipboard</string>
+    <string name="donate_share">Share</string>
+    <string name="donate_share_text">Support the Islam App via First Iraqi Bank (FIB): %1$s</string>
+    <string name="donate_steps_title">How to send support via FIB</string>
+    <string name="donate_step_1">Copy the FIB account number above (07504852195).</string>
+    <string name="donate_step_2">Open the First Iraqi Bank (FIB) app on your phone.</string>
+    <string name="donate_step_3">Choose Transfer, enter the number, and send any amount you wish.</string>
+    <string name="donate_jazakallah">May Allah reward you abundantly and bless your wealth and family.</string>
+
+    <!-- Zakat & Admin Panel -->
+    <string name="zakat_title">Zakat</string>
+    <string name="zakat_subtitle_short">Ramadan Charity · FIB</string>
+    <string name="prayer_zakat_card_badge">Ramadan Fund</string>
+    <string name="zakat_total_collected_label">Total Zakat Collected</string>
+    <string name="zakat_iqd_format">%1$s IQD</string>
+    <string name="zakat_contributions_count">%1$d approved contributions</string>
+    <string name="zakat_ramadan_badge">Distributed in Ramadan</string>
+    <string name="zakat_mission_title">Supporting Families in Ramadan</string>
+    <string name="zakat_mission_body">This Zakat section helps families in need. Anyone can contribute any amount according to their ability via First Iraqi Bank (FIB: 07504852195). All collected Zakat will be distributed transparently to the poor during the blessed month of Ramadan.</string>
+    <string name="zakat_donor_instruction">Anyone giving Zakat charity should first sign in with their Google account, and then upload their payment screenshot or transaction receipt so it can be reviewed and approved.</string>
+    <string name="zakat_send_cta">Send Zakat &amp; Upload Screenshot</string>
+    <string name="zakat_admin_panel_btn">Admin Panel</string>
+    <string name="zakat_my_submissions">My Receipt Submissions</string>
+    <string name="zakat_no_submissions_yet">You have not uploaded any payment screenshots yet.</string>
+    <string name="zakat_status_pending">Pending Review</string>
+    <string name="zakat_status_approved">Approved</string>
+    <string name="zakat_status_rejected">Rejected</string>
+    <string name="zakat_sign_in_title">Sign in with Google</string>
+    <string name="zakat_sign_in_body">First sign in with your Google account, then upload your FIB transfer screenshot or transaction so it can be approved.</string>
+    <string name="zakat_sign_in_button">Sign in with Google</string>
+    <string name="zakat_sign_out">Sign Out</string>
+    <string name="zakat_send_title">Send Zakat via FIB</string>
+    <string name="zakat_donor_name_label">Your Name</string>
+    <string name="zakat_amount_label">Amount Sent (IQD)</string>
+    <string name="zakat_note_label">Optional Note</string>
+    <string name="zakat_pick_screenshot">Select Payment Screenshot</string>
+    <string name="zakat_change_screenshot">Change Screenshot</string>
+    <string name="zakat_screenshot_ready">Screenshot ready to upload</string>
+    <string name="zakat_submit_receipt">Submit Receipt</string>
+    <string name="zakat_upload_success">Your Zakat receipt was uploaded for review. May Allah reward you!</string>
+    <string name="zakat_validation_missing_fields">Please enter your name, a valid IQD amount, and attach a payment screenshot.</string>
+    <string name="zakat_admin_title">Admin Panel</string>
+    <string name="zakat_admin_restricted">Admin access is restricted to the authorized coordinator account.</string>
+    <string name="zakat_admin_adjust_title">Manage Total Zakat Amount</string>
+    <string name="zakat_admin_add_amount">Add Amount (+)</string>
+    <string name="zakat_admin_set_exact">Set Exact Total</string>
+    <string name="zakat_admin_ramadan_note_label">Ramadan Notice (Optional)</string>
+    <string name="zakat_admin_save_changes">Update Fund Total</string>
+    <string name="zakat_admin_approve_add">Approve &amp; Add</string>
+    <string name="zakat_admin_reject">Reject</string>
+    <string name="zakat_admin_delete">Delete</string>
+    <string name="zakat_admin_filter_all">All</string>
+    <string name="zakat_admin_filter_pending">Pending</string>
+    <string name="zakat_admin_queue_empty">No uploaded receipt screenshots in this list.</string>
+    <string name="zakat_tap_to_zoom">Tap receipt to enlarge</string>
+    <string name="zakat_close">Close</string>
+</resources>

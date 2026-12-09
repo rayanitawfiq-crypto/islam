@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global fail-safe deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidZakatFundId(fundId) {
+      return fundId == 'summary';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             (request.auth.token.email == 'malik.iismat87@gmail.com' ||
+              request.auth.token.email == 'rayanitawfiq@gmail.com');
+    }
+
+    function isValidZakatFund(data) {
+      return data.totalAmountIqd is int &&
+             data.totalAmountIqd >= 0 &&
+             data.totalAmountIqd <= 100000000000 &&
+             data.approvedCount is int &&
+             data.approvedCount >= 0 &&
+             data.approvedCount <= 1000000 &&
+             (!('ramadanNote' in data) || (data.ramadanNote is string && data.ramadanNote.size() <= 500)) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time &&
+             data.updatedByUid is string &&
+             data.updatedByUid == request.auth.uid &&
+             data.updatedByUid.size() > 0 &&
+             data.updatedByUid.size() <= 128;
+    }
+
+    function isValidZakatSubmission(data) {
+      return data.userId is string &&
+             data.userId.size() > 0 &&
+             data.userId.size() <= 128 &&
+             data.donorName is string &&
+             data.donorName.size() >= 1 &&
+             data.donorName.size() <= 80 &&
+             data.amountIqd is int &&
+             data.amountIqd > 0 &&
+             data.amountIqd <= 1000000000 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.screenshotBase64 is string &&
+             data.screenshotBase64.size() >= 100 &&
+             data.screenshotBase64.size() <= 600000 &&
+             (data.status == 'PENDING' || data.status == 'APPROVED' || data.status == 'REJECTED') &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time &&
+             (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() > 0 && data.reviewedByUid.size() <= 128));
+    }
+
+    match /zakat_fund/{fundId} {
+      allow get: if isValidZakatFundId(fundId);
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+                       isValidZakatFundId(fundId) &&
+                       incoming().keys().hasAll(['totalAmountIqd', 'approvedCount', 'updatedAt', 'updatedByUid']) &&
+                       incoming().keys().hasOnly(['totalAmountIqd', 'approvedCount', 'ramadanNote', 'updatedAt', 'updatedByUid']) &&
+                       isValidZakatFund(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidZakatFundId(fundId) &&
+                       isValidZakatFund(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['totalAmountIqd', 'approvedCount', 'ramadanNote', 'updatedAt', 'updatedByUid']);
+
+      allow delete: if false;
+    }
+
+    match /zakat_submissions/{submissionId} {
+      allow get: if isAdmin() || (isSignedIn() && resource != null && existing().userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(submissionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'donorName', 'amountIqd', 'screenshotBase64', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'donorName', 'amountIqd', 'note', 'screenshotBase64', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidZakatSubmission(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(submissionId) &&
+                       isValidZakatSubmission(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().reviewedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'updatedAt']);
+
+      allow delete: if isValidId(submissionId) &&
+                       (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'PENDING'));
+    }
+  }
+}

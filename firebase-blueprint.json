@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "ZakatFundSummary": {
+      "title": "ZakatFundSummary",
+      "description": "Aggregate live Zakat fund counter and Ramadan distribution details.",
+      "type": "object",
+      "properties": {
+        "totalAmountIqd": {
+          "type": "integer",
+          "description": "Total collected Zakat amount in Iraqi Dinars (IQD)."
+        },
+        "approvedCount": {
+          "type": "integer",
+          "description": "Total number of approved Zakat contributions."
+        },
+        "ramadanNote": {
+          "type": "string",
+          "description": "Optional public announcement from the admin about Ramadan distribution."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last fund update (written via FieldValue.serverTimestamp())."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the admin who last updated the fund summary."
+        }
+      },
+      "required": [
+        "totalAmountIqd",
+        "approvedCount",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "ZakatSubmission": {
+      "title": "ZakatSubmission",
+      "description": "A user's FIB Zakat payment receipt screenshot awaiting or reviewed by Admin.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the donor who uploaded this receipt."
+        },
+        "donorName": {
+          "type": "string",
+          "description": "Display name entered by the donor."
+        },
+        "amountIqd": {
+          "type": "integer",
+          "description": "Zakat amount sent via FIB in IQD."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional transfer reference or note from the donor."
+        },
+        "screenshotBase64": {
+          "type": "string",
+          "description": "Compressed JPEG base64 screenshot of the FIB payment receipt."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"],
+          "description": "Moderation status set to PENDING on create and updated only by Admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the receipt was uploaded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the submission was last modified."
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "description": "UID of the admin who reviewed this submission."
+        }
+      },
+      "required": [
+        "userId",
+        "donorName",
+        "amountIqd",
+        "screenshotBase64",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/zakat_fund/{fundId}": {
+      "schema": {
+        "$ref": "#/entities/ZakatFundSummary"
+      },
+      "description": "Singleton fund summary document (fundId = 'summary') tracking total IQD Zakat raised for Ramadan distribution."
+    },
+    "/zakat_submissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/ZakatSubmission"
+      },
+      "description": "Donor-uploaded FIB Zakat receipt screenshots reviewed by the app admin."
+    }
+  }
+}

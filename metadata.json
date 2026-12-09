@@ -1,0 +1,6 @@
+{
+  "name": "Islam",
+  "description": "Comprehensive Islamic companion app with offline prayer times, exact-alarm notifications, Madani Mushaf Quran reader, Qibla compass, Adhkar & Tasbih, and Arabic/Tajweed learning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clean Material Symbols volunteer_activism (charity hand + heart) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M1,11H5V22H1V11ZM16,3.25C14.8,3.25 13.7,3.85 13,4.78C12.3,3.85 11.2,3.25 10,3.25C7.92,3.25 6.25,4.92 6.25,7C6.25,9.58 8.55,11.68 12.05,14.85L13,15.7L13.95,14.85C17.45,11.68 19.75,9.58 19.75,7C19.75,4.92 18.08,3.25 16,3.25ZM21.25,16.5C21.02,15.81 20.28,15.44 19.59,15.66L13.5,17.6H11V15.95L14.2,17C14.78,17.18 15.4,16.85 15.58,16.27C15.76,15.69 15.42,15.08 14.84,14.9L9.85,13.25H7V20.25L13.92,22.2C14.1,22.25 14.28,22.25 14.46,22.19L20.55,19.98C21.25,19.72 21.62,18.95 21.38,18.24L21.25,16.5Z" />
+</vector>
