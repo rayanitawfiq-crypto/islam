@@ -8,6 +8,7 @@ import {
   getShortHijriDay
 } from "./prayer-calc.js";
 import { esc, getPrayerLabels, localizedCityName } from "./views-primary.js";
+import { getZakatImageUrl, isZakatAdmin } from "./zakat-firebase.js";
 
 const FIB_SVG = `
 <svg viewBox="0 0 180 72" width="150" height="60" aria-label="First Iraqi Bank">
@@ -144,7 +145,7 @@ export function renderCalcSettingsView(state) {
     </div>
 
     <div class="settings-section-label">${t(state.lang, "calcHighLatSec")}</div>
-    <div class="chip-row">
+    <div class="wrap-chips" style="margin-bottom:10px;">
       ${HIGH_LAT_RULES.map((r) => `
         <button class="pill-btn ${state.calc.highLatRule === r ? "gold" : ""}" data-calc-highlat="${r}">${hlLabels[r]}</button>
       `).join("")}
@@ -155,9 +156,9 @@ export function renderCalcSettingsView(state) {
       ${["FAJR", "SUNRISE", "DHUHR", "ASR", "MAGHRIB", "ISHA"].map((pid) => {
         const val = Number(state.calc.adjustments?.[pid] || 0);
         return `
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <strong>${labels[pid]}</strong>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
               <button class="pill-btn" data-adj-prayer="${pid}" data-adj-delta="-1">−</button>
               <span style="min-width:44px; text-align:center; font-weight:800; color:var(--secondary);">${val > 0 ? `+${val}` : val}m</span>
               <button class="pill-btn" data-adj-prayer="${pid}" data-adj-delta="1">+</button>
@@ -168,16 +169,16 @@ export function renderCalcSettingsView(state) {
     </div>
 
     <div class="settings-section-label">${t(state.lang, "calcHijriOffset")}</div>
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <span>${t(state.lang, "calcHijriOffset")}</span>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
         <button class="pill-btn" data-hijri-delta="-1">−</button>
         <span style="min-width:40px; text-align:center; font-weight:800; color:var(--secondary);">${state.calc.hijriOffsetDays > 0 ? `+${state.calc.hijriOffsetDays}` : state.calc.hijriOffsetDays}</span>
         <button class="pill-btn" data-hijri-delta="1">+</button>
       </div>
     </div>
 
-    <div class="card" style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+    <div class="card" style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <strong>${t(state.lang, "settingsClock")}</strong>
       <button class="pill-btn ${state.calc.use24h ? "gold" : ""}" id="calc-toggle-24h">${state.calc.use24h ? "24h" : "12h"}</button>
     </div>
@@ -186,38 +187,45 @@ export function renderCalcSettingsView(state) {
 
 export function renderNotifSettingsView(state, ctx) {
   const labels = getPrayerLabels(state.lang);
-  const perm = ("Notification" in window) ? Notification.permission : "unsupported";
+  const hasNotifApi = typeof window !== "undefined" && typeof Notification !== "undefined";
+  const perm = hasNotifApi ? Notification.permission : "unsupported";
   const permOk = perm === "granted";
   const isKuOrAr = state.lang.startsWith("kmr") || state.lang.startsWith("ckb") || ["ar", "fa", "ur"].includes(state.lang);
 
   return `
     ${subHeader(state, t(state.lang, "notifTitle"))}
     <div class="settings-section-label">${t(state.lang, "notifPermissions")}</div>
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-      <div>
-        <div style="font-weight:700;">${t(state.lang, "permBrowserNotif")}</div>
-        <div style="font-size:12.5px; color:${permOk ? "var(--primary)" : "var(--secondary)"};">
-          ${permOk ? t(state.lang, "permOk") : t(state.lang, "permNeeded")}
+    <div class="card" style="display:grid; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:700;">${t(state.lang, "permBrowserNotif")}</div>
+          <div style="font-size:12.5px; color:${permOk ? "var(--primary)" : "var(--secondary)"};">
+            ${permOk ? t(state.lang, "permOk") : t(state.lang, "permNeeded")}
+          </div>
         </div>
+        ${!permOk && perm !== "unsupported" ? `<button class="pill-btn gold" style="flex-shrink:0;" id="req-notif-perm">${t(state.lang, "btnAllow")}</button>` : ""}
       </div>
-      ${!permOk && perm !== "unsupported" ? `<button class="pill-btn gold" id="req-notif-perm">${t(state.lang, "btnAllow")}</button>` : ""}
+      ${perm === "unsupported"
+        ? `<div style="font-size:12.5px; color:var(--secondary); line-height:1.6;">📲 ${t(state.lang, "notifIosNeedHomeScreen")}</div>`
+        : `<div style="font-size:12px; color:var(--ink-muted); line-height:1.55;">${t(state.lang, "notifIosSoundTip")}</div>`
+      }
     </div>
 
     <div class="settings-section-label">${t(state.lang, "notifGeneral")}</div>
-    <div class="card" style="display:grid; gap:12px;">
+    <div class="card" style="display:grid; gap:14px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-        <div>
+        <div style="flex:1; min-width:0;">
           <div style="font-weight:700;">${t(state.lang, "masterMute")}</div>
-          <div style="font-size:12px; color:var(--ink-muted);">${t(state.lang, "masterMuteDesc")}</div>
+          <div style="font-size:12px; color:var(--ink-muted); line-height:1.45;">${t(state.lang, "masterMuteDesc")}</div>
         </div>
-        <button class="pill-btn ${state.notif.masterMute ? "danger" : "emerald"}" id="toggle-master-mute">
+        <button class="pill-btn ${state.notif.masterMute ? "danger" : "emerald"}" style="flex-shrink:0;" id="toggle-master-mute">
           ${state.notif.masterMute ? "🔇 ON" : "🔊 OFF"}
         </button>
       </div>
 
       <div>
-        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">${t(state.lang, "preReminder")}</div>
-        <div class="chip-row" style="padding:0;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:8px;">${t(state.lang, "preReminder")}</div>
+        <div class="wrap-chips">
           ${[0, 5, 10, 15, 20, 30].map((m) => `
             <button class="pill-btn ${state.notif.preReminderMin === m ? "gold" : ""}" data-pre-rem="${m}">
               ${m === 0 ? t(state.lang, "modeOff") : `${m}m`}
@@ -226,9 +234,9 @@ export function renderNotifSettingsView(state, ctx) {
         </div>
       </div>
 
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="pill-btn gold" id="notif-test-now">🔔 ${t(state.lang, "testNow")}</button>
-        <button class="pill-btn emerald" id="notif-test-5s">⏱ ${ctx.test5sCountdown > 0 ? `${ctx.test5sCountdown}s...` : t(state.lang, "test5s")}</button>
+      <div class="wrap-chips">
+        <button class="pill-btn gold" style="flex:1;" id="notif-test-now">🔔 ${t(state.lang, "testNow")}</button>
+        <button class="pill-btn emerald" style="flex:1;" id="notif-test-5s">⏱ ${ctx.test5sCountdown > 0 ? `${ctx.test5sCountdown}s...` : t(state.lang, "test5s")}</button>
         ${ctx.playingPreviewId ? `<button class="pill-btn danger" id="stop-preview-btn">⏹ ${t(state.lang, "stopAudio")}</button>` : ""}
       </div>
     </div>
@@ -242,9 +250,9 @@ export function renderNotifSettingsView(state, ctx) {
         const playingThis = ctx.playingPreviewId === previewKey;
         return `
           <div class="card" style="display:grid; gap:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <strong style="color:var(--secondary); font-size:16px;">${labels[pid]}</strong>
-              <div style="display:flex; gap:6px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="pill-btn ${playingThis ? "gold" : ""}" data-preview-prayer-sound="${pid}">
                   ${playingThis ? `⏹ ${t(state.lang, "stopAudio")}` : "▶"}
                 </button>
@@ -253,7 +261,7 @@ export function renderNotifSettingsView(state, ctx) {
                 </button>
               </div>
             </div>
-            <div class="chip-row" style="padding:0;">
+            <div class="wrap-chips">
               ${[
                 ["ADHAN", t(state.lang, "modeAdhan")],
                 ["DEFAULT", t(state.lang, "modeDefault")],
@@ -272,7 +280,7 @@ export function renderNotifSettingsView(state, ctx) {
 
 export function renderSoundPickerView(state, ctx) {
   const labels = getPrayerLabels(state.lang);
-  const targetPid = ctx.soundPickerPrayer; // null (All) or prayer ID
+  const targetPid = ctx.soundPickerPrayer;
   const activeCfg = targetPid
     ? (state.notif.perPrayer[targetPid] || { mode: "ADHAN", soundId: "MAKKAH" })
     : { mode: state.notif.masterMute ? "SILENT" : "ADHAN", soundId: state.notif.globalSoundId };
@@ -394,12 +402,12 @@ export function renderMosquesView(state, ctx) {
     bodyHtml = `<div style="display:grid; gap:10px;">${list.map((m) => `
       <div class="card ${m.isNearest ? "card-gold" : ""}" style="display:grid; gap:8px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div>
+          <div style="min-width:0; flex:1;">
             ${m.isNearest ? `<span class="badge" style="margin-bottom:4px; display:inline-block;">${t(state.lang, "mosqueNearest")}</span>` : ""}
             <div style="font-weight:800; font-size:16px;">${esc(m.name || defName)}</div>
             <div style="font-size:12.5px; color:var(--ink-muted);">${esc(m.streetName || t(state.lang, "mosqueStreetUnknown"))}</div>
           </div>
-          <span class="badge">${formatMosqueDistance(m.distanceMeters)}</span>
+          <span class="badge" style="flex-shrink:0;">${formatMosqueDistance(m.distanceMeters)}</span>
         </div>
         <div style="display:flex; gap:8px;">
           <a class="pill-btn gold" style="flex:1; text-decoration:none;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}">Google Maps</a>
@@ -494,16 +502,6 @@ export function renderSettingsView(state, ctx) {
         <span>›</span>
       </div>
     </div>
-
-    <div class="card" style="margin-top:12px; display:grid; gap:10px;">
-      <strong style="color:var(--secondary);">📱 ${t(state.lang, "installAppTitle")}</strong>
-      <p style="margin:0; font-size:13px; color:var(--ink-muted); line-height:1.6;">${t(state.lang, "installAppDesc")}</p>
-      <strong style="color:var(--primary); font-size:14px;">ℹ️ ${t(state.lang, "webLimitsTitle")}</strong>
-      <p style="margin:0; font-size:13px; color:var(--ink-muted); line-height:1.6;">${t(state.lang, "webLimitsBody")}</p>
-      <a class="pill-btn outline-gold" style="text-decoration:none;" target="_blank" rel="noopener" href="https://github.com/Malik-1987/islam">
-        🤖 ${t(state.lang, "downloadApkBtn")}
-      </a>
-    </div>
   `;
 }
 
@@ -536,7 +534,40 @@ export function renderDonateView(state) {
   `;
 }
 
+function renderGoogleAccountCard(state, ctx) {
+  const user = ctx.zakatUser;
+  const isAdmin = isZakatAdmin(user);
+  if (!user) {
+    return `
+      <div class="card" style="display:grid; gap:10px; margin-top:12px;">
+        <div style="font-size:13px; color:var(--ink-muted); line-height:1.55;">${t(state.lang, "zakatSignInPrompt")}</div>
+        <button class="pill-btn outline-gold" id="zakat-signin-btn">🔐 ${t(state.lang, "zakatGoogleSignIn")}</button>
+      </div>
+    `;
+  }
+  return `
+    <div class="card" style="display:grid; gap:10px; margin-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:11.5px; color:var(--primary); font-weight:700;">${t(state.lang, "zakatSignedInAs")}</div>
+          <div style="font-weight:700; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(user.email || user.displayName || "Google")}</div>
+        </div>
+        <button class="pill-btn" id="zakat-signout-btn">${t(state.lang, "zakatGoogleSignOut")}</button>
+      </div>
+      ${isAdmin ? `<button class="pill-btn gold" data-nav="zakat-admin">🛡️ ${t(state.lang, "zakatAdminBtn")}</button>` : ""}
+    </div>
+  `;
+}
+
+function statusPillHtml(state, status) {
+  const s = (status || "PENDING").toUpperCase();
+  if (s === "APPROVED") return `<span class="status-pill approved">${t(state.lang, "zakatStatusApproved")}</span>`;
+  if (s === "REJECTED") return `<span class="status-pill rejected">${t(state.lang, "zakatStatusRejected")}</span>`;
+  return `<span class="status-pill pending">${t(state.lang, "zakatStatusPending")}</span>`;
+}
+
 export function renderZakatView(state, ctx) {
+  const isAdmin = isZakatAdmin(ctx.zakatUser);
   return `
     ${subHeader(state, t(state.lang, "zakatTitle"))}
     <div class="card card-gold" style="display:grid; gap:12px; margin-bottom:12px;">
@@ -561,59 +592,153 @@ export function renderZakatView(state, ctx) {
 
     <div style="display:grid; gap:10px;">
       <button class="pill-btn gold" style="min-height:50px;" data-nav="zakat-send">📤 ${t(state.lang, "zakatSendCta")}</button>
-      <button class="pill-btn outline-gold" data-nav="zakat-admin">🛡️ ${t(state.lang, "zakatAdminBtn")}</button>
+      ${isAdmin ? `<button class="pill-btn outline-gold" data-nav="zakat-admin">🛡️ ${t(state.lang, "zakatAdminBtn")}</button>` : ""}
     </div>
+
+    ${renderGoogleAccountCard(state, ctx)}
   `;
 }
 
 export function renderZakatSendView(state, ctx) {
   const zf = ctx.zakatForm;
+  const user = ctx.zakatUser;
+  const myList = ctx.zakatMySubmissions || [];
+
   return `
     ${subHeader(state, t(state.lang, "zakatSendCta"))}
-    <div class="card card-gold" style="margin-bottom:12px; font-size:13px; line-height:1.6; color:var(--ink-muted);">
-      ℹ️ ${t(state.lang, "zakatWebNotice")}
-    </div>
-    <div class="card card-fib" style="display:grid; gap:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="card card-fib" style="display:grid; gap:12px; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span dir="ltr" style="font-weight:800; color:var(--secondary); font-size:18px;">FIB: 07504852195</span>
         <button class="pill-btn fib" id="copy-fib-btn">📋 ${t(state.lang, "copyNumber")}</button>
       </div>
-      <input class="input-field" id="zakat-name-input" value="${esc(zf.name)}" placeholder="${t(state.lang, "zakatDonorName")}" />
-      <div class="chip-row" style="padding:0;">
-        ${[10000, 25000, 50000, 100000, 120000].map((amt) => `
-          <button class="pill-btn ${Number(zf.amount) === amt ? "gold" : ""}" data-zakat-preset="${amt}">${amt.toLocaleString()}</button>
-        `).join("")}
-      </div>
-      <input class="input-field" id="zakat-amount-input" type="number" value="${esc(zf.amount)}" placeholder="${t(state.lang, "zakatAmount")}" />
-      <input class="input-field" id="zakat-note-input" value="${esc(zf.note)}" placeholder="${t(state.lang, "zakatNote")}" />
-      <label class="pill-btn" style="cursor:pointer;">
-        🖼️ ${t(state.lang, "zakatPickScreenshot")}
-        <input type="file" id="zakat-file-input" accept="image/*" style="display:none;" />
-      </label>
-      ${zf.previewUrl ? `<img src="${zf.previewUrl}" alt="Receipt preview" style="max-height:220px; width:100%; object-fit:contain; border-radius:14px;" />` : ""}
-      <button class="pill-btn gold" id="zakat-submit-web">${t(state.lang, "zakatSubmit")}</button>
+
+      ${!user ? `
+        <div style="font-size:13px; color:var(--ink-muted); line-height:1.6;">${t(state.lang, "zakatSignInPrompt")}</div>
+        <button class="pill-btn gold" style="min-height:48px;" id="zakat-signin-btn">🔐 ${t(state.lang, "zakatGoogleSignIn")}</button>
+      ` : `
+        <input class="input-field" id="zakat-name-input" value="${esc(zf.name || user.displayName || "")}" placeholder="${t(state.lang, "zakatDonorName")}" />
+        <div class="wrap-chips">
+          ${[10000, 25000, 50000, 100000, 120000].map((amt) => `
+            <button class="pill-btn ${Number(zf.amount) === amt ? "gold" : ""}" data-zakat-preset="${amt}">${amt.toLocaleString()}</button>
+          `).join("")}
+        </div>
+        <input class="input-field" id="zakat-amount-input" type="number" value="${esc(zf.amount)}" placeholder="${t(state.lang, "zakatAmount")}" />
+        <input class="input-field" id="zakat-note-input" value="${esc(zf.note)}" placeholder="${t(state.lang, "zakatNote")}" />
+        <label class="pill-btn" style="cursor:pointer;">
+          🖼️ ${t(state.lang, "zakatPickScreenshot")}
+          <input type="file" id="zakat-file-input" accept="image/*" style="display:none;" />
+        </label>
+        ${zf.previewUrl ? `<img src="${zf.previewUrl}" alt="Receipt preview" style="max-height:220px; width:100%; object-fit:contain; border-radius:14px;" />` : ""}
+        <button class="pill-btn gold" style="min-height:48px;" id="zakat-submit-web" ${ctx.zakatSubmitting ? "disabled" : ""}>
+          ${ctx.zakatSubmitting ? "⏳ ..." : `📤 ${t(state.lang, "zakatSubmit")}`}
+        </button>
+      `}
     </div>
+
+    ${renderGoogleAccountCard(state, ctx)}
+
+    ${user ? `
+      <div class="settings-section-label">${t(state.lang, "zakatMySubmissions")}</div>
+      <div style="display:grid; gap:10px;">
+        ${myList.length ? myList.map((s) => `
+          <div class="card" style="display:grid; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>${esc(s.donorName)} · ${Number(s.amountIqd).toLocaleString()} IQD</strong>
+              ${statusPillHtml(state, s.status)}
+            </div>
+            ${s.note ? `<div style="font-size:12.5px; color:var(--ink-muted);">${esc(s.note)}</div>` : ""}
+            ${s.screenshotBase64 ? `<img class="receipt-thumb" data-zoom-receipt="${esc(getZakatImageUrl(s.screenshotBase64))}" src="${esc(getZakatImageUrl(s.screenshotBase64))}" alt="Receipt" />` : ""}
+            ${s.status === "PENDING" ? `
+              <button class="pill-btn danger" data-delete-my-sub="${esc(s.id)}">🗑 ${t(state.lang, "zakatDelete")}</button>
+            ` : ""}
+          </div>
+        `).join("") : `<div class="card" style="text-align:center; color:var(--ink-muted);">${t(state.lang, "zakatNoSubmissions")}</div>`}
+      </div>
+    ` : ""}
   `;
 }
 
 export function renderZakatAdminView(state, ctx) {
+  const user = ctx.zakatUser;
+  const isAdmin = isZakatAdmin(user);
+
+  if (!isAdmin) {
+    return `
+      ${subHeader(state, t(state.lang, "zakatAdminBtn"))}
+      <div class="card card-gold" style="display:grid; gap:12px; text-align:center;">
+        <div style="font-size:28px;">🛡️</div>
+        <strong>${t(state.lang, "zakatAdminLocked")}</strong>
+        ${!user
+          ? `<button class="pill-btn gold" id="zakat-signin-btn">🔐 ${t(state.lang, "zakatGoogleSignIn")}</button>`
+          : `<div style="font-size:13px; color:var(--ink-muted);">${esc(user.email || "")}</div>
+             <button class="pill-btn" id="zakat-signout-btn">${t(state.lang, "zakatGoogleSignOut")}</button>`}
+      </div>
+    `;
+  }
+
+  const filter = ctx.zakatAdminFilter || "ALL";
+  const allSubs = ctx.zakatAdminSubmissions || [];
+  const subs = filter === "PENDING" ? allSubs.filter((s) => s.status === "PENDING") : allSubs;
+
   return `
-    ${subHeader(state, t(state.lang, "zakatAdminBtn"))}
+    ${subHeader(state, t(state.lang, "zakatAdminBtn"), `<button class="pill-btn" id="admin-refresh-btn">↻</button>`)}
+
     <div class="card card-gold" style="display:grid; gap:10px; margin-bottom:12px;">
       <div style="font-size:13px; color:var(--ink-muted);">${t(state.lang, "zakatTotalLabel")}</div>
       <div style="font-size:30px; font-weight:800; color:var(--secondary);">${ctx.zakatData.totalAmountIqd.toLocaleString()} IQD</div>
       <div style="font-size:13px; color:var(--primary);">${t(state.lang, "zakatContributions")}: ${ctx.zakatData.approvedCount}</div>
+
+      <input class="input-field" id="admin-add-amount" type="number" placeholder="${t(state.lang, "zakatAddAmountPlaceholder")}" />
+      <input class="input-field" id="admin-exact-total" type="number" placeholder="${t(state.lang, "zakatExactTotalPlaceholder")}" />
+      <input class="input-field" id="admin-ramadan-note" value="${esc(ctx.zakatData.ramadanNote)}" placeholder="${t(state.lang, "zakatRamadanNotePlaceholder")}" />
+      <button class="pill-btn gold" id="admin-save-fund-btn">💾 ${t(state.lang, "zakatUpdateFundBtn")}</button>
     </div>
-    <div class="card" style="display:grid; gap:10px; line-height:1.6; font-size:13.5px; color:var(--ink-muted);">
-      <strong style="color:var(--secondary);">🔒 Verified Android Admin Required</strong>
-      <div>${t(state.lang, "zakatWebNotice")}</div>
-      <div>Verified admin accounts (<b>malik.iismat87@gmail.com</b> / <b>rayanitawfiq@gmail.com</b>) approve receipts and update totals inside the signed Android app.</div>
-      <a class="pill-btn outline-gold" style="text-decoration:none;" target="_blank" rel="noopener" href="https://github.com/Malik-1987/islam">🤖 ${t(state.lang, "downloadApkBtn")}</a>
+
+    <div class="segmented-bar">
+      <button class="seg-tab ${filter === "ALL" ? "active" : ""}" data-admin-filter="ALL">${t(state.lang, "zakatFilterAll")} (${allSubs.length})</button>
+      <button class="seg-tab ${filter === "PENDING" ? "active" : ""}" data-admin-filter="PENDING">${t(state.lang, "zakatFilterPending")} (${allSubs.filter((x) => x.status === "PENDING").length})</button>
+    </div>
+
+    <div style="display:grid; gap:10px;">
+      ${subs.length ? subs.map((s) => `
+        <div class="card" style="display:grid; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="min-width:0; flex:1;">
+              <strong>${esc(s.donorName)}</strong>
+              <div style="font-size:16px; font-weight:800; color:var(--secondary);">${Number(s.amountIqd).toLocaleString()} IQD</div>
+            </div>
+            ${statusPillHtml(state, s.status)}
+          </div>
+          ${s.note ? `<div style="font-size:13px; color:var(--ink-muted);">${esc(s.note)}</div>` : ""}
+          ${s.screenshotBase64 ? `<img class="receipt-thumb" data-zoom-receipt="${esc(getZakatImageUrl(s.screenshotBase64))}" src="${esc(getZakatImageUrl(s.screenshotBase64))}" alt="Receipt" />` : ""}
+          <div class="wrap-chips">
+            ${s.status === "PENDING" ? `
+              <button class="pill-btn emerald" style="flex:1;" data-admin-approve="${esc(s.id)}">✓ ${t(state.lang, "zakatApprove")}</button>
+              <button class="pill-btn" style="flex:1;" data-admin-reject="${esc(s.id)}">✕ ${t(state.lang, "zakatReject")}</button>
+            ` : ""}
+            <button class="pill-btn danger" data-admin-delete="${esc(s.id)}">🗑 ${t(state.lang, "zakatDelete")}</button>
+          </div>
+        </div>
+      `).join("") : `<div class="card" style="text-align:center; color:var(--ink-muted);">${t(state.lang, "zakatNoSubmissions")}</div>`}
     </div>
   `;
 }
 
 export function renderModals(state, ctx) {
+  if (ctx.modal === "receiptZoom" && ctx.zoomReceiptUrl) {
+    return `
+      <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal-sheet">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>🖼️ Receipt</strong>
+            <button class="pill-btn" id="close-modal-btn">✕</button>
+          </div>
+          <img src="${esc(ctx.zoomReceiptUrl)}" alt="Receipt full view" style="width:100%; max-height:70dvh; object-fit:contain; border-radius:14px;" />
+        </div>
+      </div>
+    `;
+  }
+
   if (ctx.modal === "quranIndex") {
     const tab = ctx.quranIndexTab || "SURAHS";
     const q = (ctx.quranSearchQuery || "").trim().toLowerCase();
@@ -812,7 +937,7 @@ export function renderModals(state, ctx) {
   if (ctx.modal === "info") {
     const infoMap = {
       contact: [t(state.lang, "settingsContact"), t(state.lang, "settingsContactBody")],
-      licenses: [t(state.lang, "settingsLicenses"), "AlQuran Cloud API · EveryAyah Audio · OpenStreetMap Overpass · Leaflet · Amiri & Scheherazade New Fonts"],
+      licenses: [t(state.lang, "settingsLicenses"), "AlQuran Cloud API · EveryAyah Audio · OpenStreetMap Overpass · Photon · Leaflet · Amiri & Scheherazade New Fonts"],
       privacy: [t(state.lang, "settingsPrivacy"), "Your prayer city, preferences, bookmarks, and learning progress stay stored locally in your browser. GPS coordinates are used strictly on-device for prayer timing, Qibla compass, and nearby mosque lookups."]
     };
     const [head, body] = infoMap[ctx.infoType] || infoMap.contact;

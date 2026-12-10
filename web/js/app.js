@@ -31,6 +31,22 @@ import {
   renderZakatSendView,
   renderZakatView
 } from "./views-secondary.js";
+import {
+  approveZakatSubmission,
+  compressReceiptToBase64,
+  deleteAdminSubmission,
+  deletePendingSubmission,
+  fetchAdminSubmissions,
+  fetchFundSummarySdk,
+  fetchMySubmissions,
+  initZakatFirebase,
+  isZakatAdmin,
+  rejectZakatSubmission,
+  signInZakatGoogle,
+  signOutZakat,
+  submitZakatReceipt,
+  updateFundSummary
+} from "./zakat-firebase.js";
 
 const STORAGE_KEY = "islam_web_state_v2";
 const TOP_TABS = new Set(["prayer", "quran", "qibla", "dhikr", "learn"]);
@@ -166,7 +182,13 @@ const ctx = {
   test5sCountdown: 0,
   mosquesState: { loading: false, error: false, viewMode: "LIST", list: [], selectedId: null, usedGps: false, coords: null },
   zakatData: { loaded: false, totalAmountIqd: 0, approvedCount: 0, ramadanNote: "" },
-  zakatForm: { name: "", amount: "", note: "", previewUrl: "" },
+  zakatForm: { name: "", amount: "", note: "", previewUrl: "", file: null },
+  zakatUser: null,
+  zakatMySubmissions: [],
+  zakatAdminSubmissions: [],
+  zakatAdminFilter: "ALL",
+  zakatSubmitting: false,
+  zoomReceiptUrl: "",
   modal: null,
   infoType: "contact",
   quranIndexTab: "SURAHS",
@@ -215,7 +237,10 @@ function navigateTo(route, pushStack = true) {
   if (window.location.hash !== `#${route}`) {
     history.replaceState(null, "", `#${route}`);
   }
-  if (route === "zakat" || route === "zakat-admin") fetchZakatSummary();
+  if (route === "zakat" || route === "zakat-send" || route === "zakat-admin") {
+    fetchZakatSummary();
+    refreshZakatUserLists();
+  }
   if (route === "mosques" && !ctx.mosquesState.list.length && !ctx.mosquesState.loading) loadNearbyMosques(false);
   if (route === "city-search") fetchCities();
   ctx.modal = null;
@@ -242,6 +267,29 @@ function stopAllAudio() {
   ctx.playingAyahIndex = -1;
 }
 
+let audioUnlocked = false;
+function unlockAudioPlayback() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  try {
+    if (audioPlayer.paused && !ctx.playingPreviewId && ctx.playingAyahIndex < 0) {
+      const prevVol = audioPlayer.volume;
+      audioPlayer.volume = 0;
+      audioPlayer.src = "./audio/tone_1.mp3";
+      const p = audioPlayer.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          audioPlayer.pause();
+          audioPlayer.currentTime = 0;
+          audioPlayer.volume = prevVol;
+        }).catch(() => {
+          audioPlayer.volume = prevVol;
+        });
+      }
+    }
+  } catch {}
+}
+
 function playSoundFile(soundId, previewKey) {
   const sound = SOUNDS.find((s) => s.id === soundId) || SOUNDS[6];
   if (ctx.playingPreviewId === previewKey) {
@@ -251,6 +299,7 @@ function playSoundFile(soundId, previewKey) {
   }
   stopAllAudio();
   ctx.playingPreviewId = previewKey;
+  audioPlayer.volume = 1;
   audioPlayer.src = `./audio/${sound.file}`;
   audioPlayer.onended = () => {
     ctx.playingPreviewId = null;
@@ -472,6 +521,12 @@ async function fetchDhikrData() {
 
 async function fetchZakatSummary() {
   try {
+    const sdkData = await fetchFundSummarySdk().catch(() => null);
+    if (sdkData) {
+      ctx.zakatData = sdkData;
+      if (["prayer", "zakat", "zakat-send", "zakat-admin", "settings"].includes(activeRoute)) render();
+      return;
+    }
     const url = "https://firestore.googleapis.com/v1/projects/gen-lang-client-0050801144/databases/ai-studio-android-islam-55475f2c-fd13-4ca1-b2ef-e0f6c2275809/documents/zakat_fund/summary";
     const res = await fetch(url);
     if (!res.ok) return;
@@ -482,8 +537,28 @@ async function fetchZakatSummary() {
       approvedCount: Number(fields.approvedCount?.integerValue || 0),
       ramadanNote: fields.ramadanNote?.stringValue || ""
     };
-    if (["prayer", "zakat", "zakat-admin", "settings"].includes(activeRoute)) render();
+    if (["prayer", "zakat", "zakat-send", "zakat-admin", "settings"].includes(activeRoute)) render();
   } catch {}
+}
+
+async function refreshZakatUserLists() {
+  const user = ctx.zakatUser;
+  if (!user) {
+    ctx.zakatMySubmissions = [];
+    ctx.zakatAdminSubmissions = [];
+    return;
+  }
+  try {
+    ctx.zakatMySubmissions = await fetchMySubmissions(user.uid);
+  } catch {}
+  if (isZakatAdmin(user)) {
+    try {
+      ctx.zakatAdminSubmissions = await fetchAdminSubmissions();
+    } catch {}
+  } else {
+    ctx.zakatAdminSubmissions = [];
+  }
+  if (["zakat", "zakat-send", "zakat-admin"].includes(activeRoute)) render();
 }
 
 async function useGpsCity(onDone) {
@@ -540,6 +615,29 @@ async function loadNearbyMosques(preferGps) {
   render();
 }
 
+async function showWebNotification(title, body, tag = "islam-prayer") {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  const opts = {
+    body,
+    icon: "./assets/icon-192.png",
+    badge: "./assets/icon-192.png",
+    tag,
+    renotify: true
+  };
+  try {
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(title, opts);
+        return;
+      }
+    }
+  } catch {}
+  try {
+    new Notification(title, opts);
+  } catch {}
+}
+
 function triggerPrayerAlert(prayerId, forcedSoundId) {
   const cfg = state.notif.perPrayer[prayerId] || { mode: "ADHAN", soundId: "MAKKAH" };
   if (!forcedSoundId && (state.notif.masterMute || cfg.mode === "OFF")) return;
@@ -552,14 +650,11 @@ function triggerPrayerAlert(prayerId, forcedSoundId) {
     soundLabel: isKuOrAr ? `${snd.ku} · ${snd.subKu}` : `${snd.en} · ${snd.subEn}`
   };
 
-  if ("Notification" in window && Notification.permission === "granted") {
-    try {
-      new Notification(`${t(state.lang, "appName")} · ${prayerId}`, {
-        body: `${localizedCityName(state.city, state.lang)} · ${ctx.activeAdhanAlert.soundLabel}`,
-        icon: "./assets/icon-192.png"
-      });
-    } catch {}
-  }
+  showWebNotification(
+    `${t(state.lang, "appName")} · ${prayerId}`,
+    `${localizedCityName(state.city, state.lang)} · ${ctx.activeAdhanAlert.soundLabel}`,
+    `islam-${prayerId}`
+  );
 
   if (forcedSoundId || cfg.mode !== "SILENT") {
     playSoundFile(soundId, `alert_${prayerId}`);
@@ -579,9 +674,11 @@ function checkPrayerAlerts(sched) {
       const k = `${dayKey}_${e.id}_pre_${pre}`;
       if (!firedAlerts.has(k)) {
         firedAlerts.add(k);
-        if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(t(state.lang, "appName"), { body: `${e.id} in ${pre} min (${e.formatted})` });
-        }
+        showWebNotification(
+          t(state.lang, "appName"),
+          `${e.id} · ${pre}m (${e.formatted})`,
+          `islam-pre-${e.id}`
+        );
       }
     }
     if (nowMin === e.minutes) {
@@ -744,22 +841,48 @@ function bindEvents() {
     state.calc.use24h = !state.calc.use24h; saveState(); render();
   });
 
-  // Notifications & Sound Picker
-  document.getElementById("req-notif-perm")?.addEventListener("click", async () => {
-    if ("Notification" in window) await Notification.requestPermission();
-    render();
+  // Notifications & Sound Picker (sync gesture calls for iOS Safari / PWA compatibility)
+  document.getElementById("req-notif-perm")?.addEventListener("click", () => {
+    unlockAudioPlayback();
+    if (typeof Notification === "undefined") {
+      showToast(t(state.lang, "notifIosNeedHomeScreen"));
+      return;
+    }
+    try {
+      const res = Notification.requestPermission((perm) => {
+        if (perm === "granted") showWebNotification(t(state.lang, "appName"), t(state.lang, "permOk"), "islam-perm");
+        render();
+      });
+      if (res && typeof res.then === "function") {
+        res.then((perm) => {
+          if (perm === "granted") showWebNotification(t(state.lang, "appName"), t(state.lang, "permOk"), "islam-perm");
+          render();
+        }).catch(() => render());
+      }
+    } catch {}
   });
   document.getElementById("toggle-master-mute")?.addEventListener("click", () => {
+    unlockAudioPlayback();
     state.notif.masterMute = !state.notif.masterMute; saveState(); render();
   });
   document.querySelectorAll("[data-pre-rem]").forEach((el) => el.addEventListener("click", () => {
+    unlockAudioPlayback();
     state.notif.preReminderMin = Number(el.dataset.preRem); saveState(); render();
   }));
   document.getElementById("notif-test-now")?.addEventListener("click", () => {
+    unlockAudioPlayback();
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission().then(() => triggerPrayerAlert(ctx.soundPickerPrayer || "FAJR", state.notif.globalSoundId)).catch(() => triggerPrayerAlert(ctx.soundPickerPrayer || "FAJR", state.notif.globalSoundId));
+      return;
+    }
     triggerPrayerAlert(ctx.soundPickerPrayer || "FAJR", state.notif.globalSoundId);
   });
   document.getElementById("notif-test-5s")?.addEventListener("click", () => {
+    unlockAudioPlayback();
     if (ctx.test5sCountdown > 0) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
     ctx.test5sCountdown = 5;
     render();
     const timer = setInterval(() => {
@@ -773,6 +896,7 @@ function bindEvents() {
     }, 1000);
   });
   document.querySelectorAll("[data-preview-prayer-sound]").forEach((el) => el.addEventListener("click", () => {
+    unlockAudioPlayback();
     const pid = el.dataset.previewPrayerSound;
     const cfg = state.notif.perPrayer[pid];
     playSoundFile(cfg?.soundId || "MAKKAH", `prayer_${pid}`);
@@ -988,6 +1112,30 @@ function bindEvents() {
     if (navigator.share) navigator.share({ title: t(state.lang, "donateTitle"), text: "First Iraqi Bank (FIB): 07504852195" }).catch(() => {});
     else { navigator.clipboard?.writeText("07504852195"); showToast(t(state.lang, "copied")); }
   });
+  document.getElementById("zakat-signin-btn")?.addEventListener("click", async () => {
+    try {
+      const user = await signInZakatGoogle();
+      if (user) {
+        ctx.zakatUser = user;
+        await refreshZakatUserLists();
+        await fetchZakatSummary();
+        render();
+      }
+    } catch (err) {
+      if (err?.code === "auth/unauthorized-domain") {
+        showToast(`Authorize ${location.hostname} in Firebase Auth`);
+      } else if (err?.code !== "auth/popup-closed-by-user") {
+        showToast(err?.message || "Google Sign-In failed");
+      }
+    }
+  });
+  document.getElementById("zakat-signout-btn")?.addEventListener("click", async () => {
+    await signOutZakat().catch(() => {});
+    ctx.zakatUser = null;
+    ctx.zakatMySubmissions = [];
+    ctx.zakatAdminSubmissions = [];
+    render();
+  });
   document.getElementById("zakat-name-input")?.addEventListener("input", (e) => { ctx.zakatForm.name = e.target.value; });
   document.getElementById("zakat-amount-input")?.addEventListener("input", (e) => { ctx.zakatForm.amount = e.target.value; });
   document.getElementById("zakat-note-input")?.addEventListener("input", (e) => { ctx.zakatForm.note = e.target.value; });
@@ -997,12 +1145,102 @@ function bindEvents() {
   document.getElementById("zakat-file-input")?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    ctx.zakatForm.file = file;
     ctx.zakatForm.previewUrl = URL.createObjectURL(file);
     render();
   });
-  document.getElementById("zakat-submit-web")?.addEventListener("click", () => {
-    showToast("Use the signed Android app with Google Sign-In to submit receipts");
+  document.getElementById("zakat-submit-web")?.addEventListener("click", async () => {
+    if (ctx.zakatSubmitting) return;
+    const name = (ctx.zakatForm.name || ctx.zakatUser?.displayName || "").trim();
+    const amount = Number(ctx.zakatForm.amount);
+    if (!name || !Number.isFinite(amount) || amount <= 0 || !ctx.zakatForm.file) {
+      showToast("Fill name, IQD amount, and receipt screenshot");
+      return;
+    }
+    ctx.zakatSubmitting = true;
+    render();
+    try {
+      const b64 = await compressReceiptToBase64(ctx.zakatForm.file);
+      await submitZakatReceipt({
+        donorName: name,
+        amountIqd: amount,
+        note: ctx.zakatForm.note,
+        screenshotBase64: b64
+      });
+      ctx.zakatForm = { name: "", amount: "", note: "", previewUrl: "", file: null };
+      showToast(t(state.lang, "zakatReceiptSent"));
+      await refreshZakatUserLists();
+    } catch (err) {
+      showToast(err?.message || "Submit failed");
+    } finally {
+      ctx.zakatSubmitting = false;
+      render();
+    }
   });
+  document.querySelectorAll("[data-delete-my-sub]").forEach((el) => el.addEventListener("click", async () => {
+    try {
+      await deletePendingSubmission(el.dataset.deleteMySub);
+      await refreshZakatUserLists();
+    } catch (err) {
+      showToast(err?.message || "Delete failed");
+    }
+  }));
+  document.querySelectorAll("[data-zoom-receipt]").forEach((el) => el.addEventListener("click", () => {
+    ctx.zoomReceiptUrl = el.dataset.zoomReceipt;
+    ctx.modal = "receiptZoom";
+    render();
+  }));
+  document.querySelectorAll("[data-admin-filter]").forEach((el) => el.addEventListener("click", () => {
+    ctx.zakatAdminFilter = el.dataset.adminFilter;
+    render();
+  }));
+  document.getElementById("admin-refresh-btn")?.addEventListener("click", async () => {
+    await fetchZakatSummary();
+    await refreshZakatUserLists();
+  });
+  document.getElementById("admin-save-fund-btn")?.addEventListener("click", async () => {
+    const addRaw = document.getElementById("admin-add-amount")?.value?.trim();
+    const exactRaw = document.getElementById("admin-exact-total")?.value?.trim();
+    const noteRaw = document.getElementById("admin-ramadan-note")?.value ?? null;
+    try {
+      await updateFundSummary({
+        addAmountIqd: addRaw ? Number(addRaw) : null,
+        exactTotalIqd: exactRaw ? Number(exactRaw) : null,
+        ramadanNote: noteRaw
+      });
+      showToast("✓ Updated");
+      await fetchZakatSummary();
+    } catch (err) {
+      showToast(err?.message || "Update failed");
+    }
+  });
+  document.querySelectorAll("[data-admin-approve]").forEach((el) => el.addEventListener("click", async () => {
+    try {
+      await approveZakatSubmission(el.dataset.adminApprove);
+      showToast("✓ Approved");
+      await fetchZakatSummary();
+      await refreshZakatUserLists();
+    } catch (err) {
+      showToast(err?.message || "Approve failed");
+    }
+  }));
+  document.querySelectorAll("[data-admin-reject]").forEach((el) => el.addEventListener("click", async () => {
+    try {
+      await rejectZakatSubmission(el.dataset.adminReject);
+      showToast("Rejected");
+      await refreshZakatUserLists();
+    } catch (err) {
+      showToast(err?.message || "Reject failed");
+    }
+  }));
+  document.querySelectorAll("[data-admin-delete]").forEach((el) => el.addEventListener("click", async () => {
+    try {
+      await deleteAdminSubmission(el.dataset.adminDelete);
+      await refreshZakatUserLists();
+    } catch (err) {
+      showToast(err?.message || "Delete failed");
+    }
+  }));
 
   // Modals
   document.getElementById("close-modal-btn")?.addEventListener("click", () => { ctx.modal = null; render(); });
@@ -1113,6 +1351,12 @@ fetchCities();
 fetchDhikrData();
 fetchLocalMushaf();
 fetchZakatSummary();
+
+initZakatFirebase((user) => {
+  ctx.zakatUser = user;
+  refreshZakatUserLists();
+  if (["zakat", "zakat-send", "zakat-admin"].includes(activeRoute)) render();
+});
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
