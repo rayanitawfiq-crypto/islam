@@ -1,4 +1,4 @@
-const CACHE_NAME = "islam-pwa-v1";
+const CACHE_NAME = "islam-pwa-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -7,9 +7,14 @@ const CORE_ASSETS = [
   "./js/app.js",
   "./js/i18n.js",
   "./js/prayer-calc.js",
+  "./js/learn-data.js",
+  "./js/mosques.js",
+  "./js/views-primary.js",
+  "./js/views-secondary.js",
   "./data/cities.json",
   "./data/adhkar_pack.json",
   "./data/quran_duas_pack.json",
+  "./data/mushaf_madani.json",
   "./assets/icon-192.png",
   "./assets/apple-touch-icon.jpg"
 ];
