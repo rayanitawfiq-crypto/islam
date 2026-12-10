@@ -62,6 +62,7 @@ import com.example.R
 import com.example.core.designsystem.IslamCard
 import com.example.data.zakat.GoogleSignInOutcome
 import com.example.data.zakat.ZakatAuthHelper
+import com.example.data.zakat.ZakatFirebaseRuntime
 import com.example.data.zakat.ZakatImageEncoder
 import com.example.data.zakat.ZakatSubmissionStatus
 import com.google.firebase.Timestamp
@@ -207,7 +208,7 @@ internal fun ZakatSignInGateScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { ZakatFirebaseRuntime.credentialManagerOrNull(context) }
 
     var isLoading by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -341,7 +342,7 @@ internal fun ZakatGoogleSignInCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { ZakatFirebaseRuntime.credentialManagerOrNull(context) }
 
     var isLoading by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }

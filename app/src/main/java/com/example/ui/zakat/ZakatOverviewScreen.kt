@@ -66,15 +66,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
 import com.example.core.designsystem.IslamCard
 import com.example.data.zakat.ZakatAuthHelper
+import com.example.data.zakat.ZakatFirebaseRuntime
 import com.example.data.zakat.ZakatFundSummary
 import com.example.data.zakat.ZakatRepository
 import com.example.data.zakat.ZakatSubmission
 import com.example.data.zakat.ZakatSubmissionStatus
 import com.example.data.zakat.isZakatAdmin
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 @Composable
@@ -85,13 +83,20 @@ fun ZakatOverviewRoute(
 ) {
     BackHandler(onBack = onBack)
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    val context = LocalContext.current
+    val firebaseAuth = remember(context) { ZakatFirebaseRuntime.authOrNull(context) }
+    var currentUser by remember(firebaseAuth) { mutableStateOf(firebaseAuth?.currentUser) }
+
+    DisposableEffect(firebaseAuth) {
+        if (firebaseAuth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            firebaseAuth.addAuthStateListener(listener)
+            onDispose { firebaseAuth.removeAuthStateListener(listener) }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     Box(
@@ -107,11 +112,8 @@ fun ZakatOverviewRoute(
                 key = "${uidKey}_$isAdmin",
                 factory = viewModelFactory {
                     initializer {
-                        val app = checkNotNull(this[APPLICATION_KEY])
-                        val dbId = app.getString(R.string.firestore_database_id)
-                        val db = FirebaseFirestore.getInstance(dbId)
                         ZakatViewModel(
-                            repository = ZakatRepository(db),
+                            repository = ZakatRepository(context.applicationContext),
                             currentUserId = user?.uid,
                             isAdmin = isAdmin
                         )
@@ -122,7 +124,7 @@ fun ZakatOverviewRoute(
                 viewModel = vm,
                 isSignedIn = user != null,
                 userEmail = user?.email.orEmpty(),
-                onSignedIn = { currentUser = Firebase.auth.currentUser },
+                onSignedIn = { currentUser = firebaseAuth?.currentUser },
                 onOpenSendZakat = onOpenSendZakat,
                 onOpenAdminPanel = onOpenAdminPanel,
                 onBack = onBack
@@ -145,7 +147,8 @@ private fun ZakatOverviewScreen(
     val mySubmissionsState by viewModel.mySubmissionsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { ZakatFirebaseRuntime.credentialManagerOrNull(context) }
+    val firebaseAuth = remember(context) { ZakatFirebaseRuntime.authOrNull(context) }
 
     var zoomedSubmission by remember { mutableStateOf<ZakatSubmission?>(null) }
 
@@ -209,7 +212,7 @@ private fun ZakatOverviewScreen(
                     if (isSignedIn) {
                         IconButton(
                             onClick = {
-                                scope.launch { ZakatAuthHelper.signOutWithCleanup(credentialManager) }
+                                scope.launch { ZakatAuthHelper.signOutWithCleanup(credentialManager, firebaseAuth) }
                             },
                             modifier = Modifier.testTag("zakat_sign_out_button")
                         ) {

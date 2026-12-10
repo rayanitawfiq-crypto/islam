@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,22 +58,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
 import com.example.core.designsystem.IslamCard
+import com.example.data.zakat.ZakatFirebaseRuntime
 import com.example.data.zakat.ZakatFundSummary
 import com.example.data.zakat.ZakatRepository
 import com.example.data.zakat.ZakatSubmission
 import com.example.data.zakat.ZakatSubmissionStatus
 import com.example.data.zakat.isZakatAdmin
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
 fun ZakatAdminRoute(
@@ -80,13 +78,20 @@ fun ZakatAdminRoute(
 ) {
     BackHandler(onBack = onBack)
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    val context = LocalContext.current
+    val firebaseAuth = remember(context) { ZakatFirebaseRuntime.authOrNull(context) }
+    var currentUser by remember(firebaseAuth) { mutableStateOf(firebaseAuth?.currentUser) }
+
+    DisposableEffect(firebaseAuth) {
+        if (firebaseAuth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            firebaseAuth.addAuthStateListener(listener)
+            onDispose { firebaseAuth.removeAuthStateListener(listener) }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     Box(
@@ -97,7 +102,7 @@ fun ZakatAdminRoute(
         val user = currentUser
         if (user == null) {
             ZakatSignInGateScreen(
-                onSignedIn = { currentUser = Firebase.auth.currentUser },
+                onSignedIn = { currentUser = firebaseAuth?.currentUser },
                 onBack = onBack
             )
         } else if (!user.isZakatAdmin()) {
@@ -131,11 +136,8 @@ fun ZakatAdminRoute(
                     key = "${user.uid}_true",
                     factory = viewModelFactory {
                         initializer {
-                            val app = checkNotNull(this[APPLICATION_KEY])
-                            val dbId = app.getString(R.string.firestore_database_id)
-                            val db = FirebaseFirestore.getInstance(dbId)
                             ZakatViewModel(
-                                repository = ZakatRepository(db),
+                                repository = ZakatRepository(context.applicationContext),
                                 currentUserId = user.uid,
                                 isAdmin = true
                             )

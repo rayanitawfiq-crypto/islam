@@ -82,13 +82,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
 import com.example.core.designsystem.IslamCard
+import com.example.data.zakat.ZakatFirebaseRuntime
 import com.example.data.zakat.ZakatImageEncoder
 import com.example.data.zakat.ZakatRepository
 import com.example.data.zakat.isZakatAdmin
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -98,13 +96,20 @@ fun ZakatSendRoute(
 ) {
     BackHandler(onBack = onBack)
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    val context = LocalContext.current
+    val firebaseAuth = remember(context) { ZakatFirebaseRuntime.authOrNull(context) }
+    var currentUser by remember(firebaseAuth) { mutableStateOf(firebaseAuth?.currentUser) }
+
+    DisposableEffect(firebaseAuth) {
+        if (firebaseAuth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            firebaseAuth.addAuthStateListener(listener)
+            onDispose { firebaseAuth.removeAuthStateListener(listener) }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     Box(
@@ -115,7 +120,7 @@ fun ZakatSendRoute(
         val user = currentUser
         if (user == null) {
             ZakatSignInGateScreen(
-                onSignedIn = { currentUser = Firebase.auth.currentUser },
+                onSignedIn = { currentUser = firebaseAuth?.currentUser },
                 onBack = onBack
             )
         } else {
@@ -125,11 +130,8 @@ fun ZakatSendRoute(
                     key = "${user.uid}_$isAdmin",
                     factory = viewModelFactory {
                         initializer {
-                            val app = checkNotNull(this[APPLICATION_KEY])
-                            val dbId = app.getString(R.string.firestore_database_id)
-                            val db = FirebaseFirestore.getInstance(dbId)
                             ZakatViewModel(
-                                repository = ZakatRepository(db),
+                                repository = ZakatRepository(context.applicationContext),
                                 currentUserId = user.uid,
                                 isAdmin = isAdmin
                             )

@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer subtle emerald medallion -->
+    <path
+        android:fillColor="#113931"
+        android:strokeColor="#F2C14E"
+        android:strokeWidth="1.8"
+        android:pathData="M54,10 A44,44 0 1,1 53.99,10 Z" />
+    <!-- 8-pointed Rub el-Hizb inner frame -->
+    <path
+        android:strokeColor="#4DF2C14E"
+        android:strokeWidth="1.2"
+        android:pathData="M26,26 L82,26 L82,82 L26,82 Z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="45">
+        <path
+            android:strokeColor="#80F2C14E"
+            android:strokeWidth="1.2"
+            android:pathData="M26,26 L82,26 L82,82 L26,82 Z" />
+    </group>
+    <!-- Centered golden mosque silhouette -->
+    <group
+        android:translateX="27"
+        android:translateY="27"
+        android:scaleX="2.25"
+        android:scaleY="2.25">
+        <path
+            android:fillColor="#F2C14E"
+            android:pathData="M12,1.6C11.45,1.6 11,2.05 11,2.6C11,3.06 11.31,3.44 11.73,3.56C11.38,3.41 11.2,3.04 11.32,2.67C11.42,2.37 11.69,2.17 12,2.17C12.31,2.17 12.58,2.37 12.68,2.67C12.8,3.04 12.62,3.41 12.27,3.56C12.69,3.44 13,3.06 13,2.6C13,2.05 12.55,1.6 12,1.6ZM4.5,3.4L3.25,5.5H5.75L4.5,3.4ZM19.5,3.4L18.25,5.5H20.75L19.5,3.4ZM12,4.2C8.9,5.55 7.1,7.85 7.1,10.25V11H16.9V10.25C16.9,7.85 15.1,5.55 12,4.2ZM3.4,6.2V21H6V12.5H18V21H20.6V6.2H18.4V11H17.5V11.8H6.5V11H5.6V6.2H3.4ZM10.2,21V16.4C10.2,15.3 11.0,14.4 12,14.4C13.0,14.4 13.8,15.3 13.8,16.4V21H10.2Z" />
+    </group>
+</vector>

@@ -68,6 +68,7 @@ import com.example.ui.prayer.PrayerViewModel
 @Composable
 fun NotificationSettingsScreen(
     viewModel: PrayerViewModel,
+    onOpenSoundPicker: (PrayerId?) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -353,16 +354,22 @@ fun NotificationSettingsScreen(
                                 }
                             }
 
-                            if (config.mode == PrayerAlertMode.ADHAN) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    AdhanSoundId.entries.forEach { sound ->
-                                        FilterChip(
-                                            selected = config.soundId == sound,
-                                            onClick = { viewModel.setPrayerSound(id, sound) },
-                                            label = { Text(stringResource(sound.titleRes)) },
-                                            modifier = Modifier.testTag("sound_${id.name.lowercase()}_${sound.name.lowercase()}")
-                                        )
-                                    }
+                            if (config.mode == PrayerAlertMode.ADHAN || config.mode == PrayerAlertMode.DEFAULT) {
+                                OutlinedButton(
+                                    onClick = { onOpenSoundPicker(id) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("pick_sound_${id.name.lowercase()}")
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ms_volume_up),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "${stringResource(config.soundId.titleRes)} · ${stringResource(config.soundId.subtitleRes)}"
+                                    )
                                 }
                             }
                         }

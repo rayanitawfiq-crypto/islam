@@ -4,11 +4,15 @@ import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.designsystem.IslamTheme
+import com.example.core.designsystem.IslamicSplashOverlay
 import com.example.core.navigation.IslamAppRoot
 import com.example.data.preferences.UserPreferences
 import com.example.ui.dhikr.DhikrViewModel
@@ -82,14 +86,17 @@ class MainActivity : AppCompatActivity() {
                 themeMode = prefs.themeMode,
                 languageTag = prefs.languageTag
             ) {
-                IslamAppRoot(
-                    prayerViewModel = prayerVm,
-                    quranViewModel = quranVm,
-                    qiblaViewModel = qiblaVm,
-                    dhikrViewModel = dhikrVm,
-                    learnViewModel = learnVm,
-                    nearbyMosquesViewModel = nearbyMosquesVm
-                )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    IslamAppRoot(
+                        prayerViewModel = prayerVm,
+                        quranViewModel = quranVm,
+                        qiblaViewModel = qiblaVm,
+                        dhikrViewModel = dhikrVm,
+                        learnViewModel = learnVm,
+                        nearbyMosquesViewModel = nearbyMosquesVm
+                    )
+                    IslamicSplashOverlay()
+                }
             }
         }
     }

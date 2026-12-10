@@ -19,3 +19,16 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+-keep class com.example.data.zakat.** { *; }
+-keepclassmembers class com.example.data.zakat.** { *; }
+-keep @androidx.annotation.Keep class * { *; }
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations
+
+-keepclassmembers class com.example.core.navigation.IslamRoute** { *; }
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable <fields>;
+}
+-dontwarn androidx.credentials.**
+-dontwarn com.google.firebase.**
+

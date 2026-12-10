@@ -64,17 +64,36 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
                         when (effectiveMode) {
                             PrayerAlertMode.ADHAN -> {
-                                AdhanPlaybackController.startAdhanPlayback(
-                                    context = app,
-                                    prayerId = prayerId,
-                                    soundId = config.soundId,
-                                    isPreview = isTest
-                                )
+                                val started = runCatching {
+                                    AdhanPlaybackController.startAdhanPlayback(
+                                        context = app,
+                                        prayerId = prayerId,
+                                        soundId = config.soundId,
+                                        isPreview = isTest
+                                    )
+                                }.isSuccess
+                                if (!started) {
+                                    postStandardNotification(
+                                        context = app,
+                                        channelId = NotificationChannels.channelIdForSound(config.soundId),
+                                        notificationId = 3000 + prayerId.ordinal,
+                                        title = app.getString(
+                                            R.string.notif_prayer_title,
+                                            app.getString(prayerId.labelRes)
+                                        ),
+                                        body = "${prefs.selectedLocation.cityName} · ${app.getString(config.soundId.subtitleRes)}"
+                                    )
+                                }
                             }
                             PrayerAlertMode.DEFAULT -> {
+                                val toneChannel = if (config.soundId.category == com.example.domain.notifications.SoundCategory.TONE) {
+                                    NotificationChannels.channelIdForSound(config.soundId)
+                                } else {
+                                    NotificationChannels.channelIdForSound(com.example.domain.notifications.AdhanSoundId.TONE_1)
+                                }
                                 postStandardNotification(
                                     context = app,
-                                    channelId = NotificationChannels.CHANNEL_DEFAULT,
+                                    channelId = toneChannel,
                                     notificationId = 3000 + prayerId.ordinal,
                                     title = app.getString(
                                         R.string.notif_prayer_title,

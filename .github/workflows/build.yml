@@ -34,7 +34,7 @@ jobs:
 
           strings_path = Path("app/src/main/res/values/strings.xml")
           strings_text = strings_path.read_text(encoding="utf-8")
-          if "default_web_client_id" not in strings_text:
+          if not Path("app/google-services.json").exists() and "default_web_client_id" not in strings_text:
               entry = '\''    <string name="default_web_client_id" translatable="false">placeholder_web_client_id</string>\n'\''
               if "</resources>" in strings_text:
                   strings_text = strings_text.replace("</resources>", entry + "</resources>", 1)

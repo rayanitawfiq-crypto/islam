@@ -144,7 +144,10 @@ class PrayerAlarmScheduler(
         val specs = planner.computeUpcoming24hAlarms(now, preferences)
         for (spec in specs) {
             val pendingIntent = buildAlarmPendingIntent(spec.prayerId, spec.isPreReminder)
-            scheduleSingle(am, spec.triggerAtMillis, pendingIntent)
+            val isAdhanMainAlarm = !spec.isPreReminder &&
+                !preferences.notifications.masterMute &&
+                preferences.notifications.configFor(spec.prayerId).mode == PrayerAlertMode.ADHAN
+            scheduleSingle(am, spec.triggerAtMillis, pendingIntent, useAlarmClock = isAdhanMainAlarm)
         }
     }
 
@@ -160,16 +163,27 @@ class PrayerAlarmScheduler(
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        scheduleSingle(am, System.currentTimeMillis() + seconds * 1000L, pi)
+        scheduleSingle(am, System.currentTimeMillis() + seconds * 1000L, pi, useAlarmClock = true)
     }
 
     private fun scheduleSingle(
         am: AlarmManager,
         triggerAtMillis: Long,
-        pendingIntent: PendingIntent
+        pendingIntent: PendingIntent,
+        useAlarmClock: Boolean = false
     ) {
         if (canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            if (useAlarmClock) {
+                val showIntent = PendingIntent.getActivity(
+                    context,
+                    REQ_SHOW_APP,
+                    Intent(context, com.example.MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent), pendingIntent)
+            } else {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            }
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
@@ -205,5 +219,6 @@ class PrayerAlarmScheduler(
 
     companion object {
         private const val REQ_TEST_ALARM = 1999
+        private const val REQ_SHOW_APP = 1998
     }
 }

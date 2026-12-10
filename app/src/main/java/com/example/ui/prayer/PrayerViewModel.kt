@@ -19,6 +19,7 @@ import com.example.data.quran.QuranRepository
 import com.example.domain.notifications.AdhanSoundId
 import com.example.domain.notifications.PrayerAlertMode
 import com.example.domain.notifications.PrayerNotificationConfig
+import com.example.domain.notifications.SoundCategory
 import com.example.domain.prayer.AsrMadhabOption
 import com.example.domain.prayer.CalculationMethodOption
 import com.example.domain.prayer.DailyPrayerSchedule
@@ -275,12 +276,12 @@ class PrayerViewModel(
 
     fun setPrayerSound(prayerId: PrayerId, soundId: AdhanSoundId) {
         viewModelScope.launch {
-            val current = prefsRepo.preferencesFlow.first().notifications.configFor(prayerId)
-            val nextMode = if (current.mode == PrayerAlertMode.OFF || current.mode == PrayerAlertMode.SILENT) {
-                PrayerAlertMode.ADHAN
+            val nextMode = if (soundId.category == SoundCategory.TONE) {
+                PrayerAlertMode.DEFAULT
             } else {
-                current.mode
+                PrayerAlertMode.ADHAN
             }
+            prefsRepo.setMasterMute(false)
             prefsRepo.setPrayerNotificationConfig(
                 prayerId,
                 PrayerNotificationConfig(mode = nextMode, soundId = soundId)
@@ -289,9 +290,53 @@ class PrayerViewModel(
         }
     }
 
+    fun applySoundToAllPrayers(soundId: AdhanSoundId) {
+        viewModelScope.launch {
+            val nextMode = if (soundId.category == SoundCategory.TONE) {
+                PrayerAlertMode.DEFAULT
+            } else {
+                PrayerAlertMode.ADHAN
+            }
+            prefsRepo.setMasterMute(false)
+            listOf(
+                PrayerId.FAJR,
+                PrayerId.DHUHR,
+                PrayerId.ASR,
+                PrayerId.MAGHRIB,
+                PrayerId.ISHA
+            ).forEach { id ->
+                prefsRepo.setPrayerNotificationConfig(
+                    id,
+                    PrayerNotificationConfig(mode = nextMode, soundId = soundId)
+                )
+            }
+            syncSchedulesAndWidget()
+        }
+    }
+
+    fun setSinglePrayerSilent(prayerId: PrayerId) {
+        viewModelScope.launch {
+            stopAdhanPlayback()
+            val current = prefsRepo.preferencesFlow.first().notifications.configFor(prayerId)
+            prefsRepo.setPrayerNotificationConfig(
+                prayerId,
+                current.copy(mode = PrayerAlertMode.SILENT)
+            )
+            syncSchedulesAndWidget()
+        }
+    }
+
+    fun setAllPrayersSilent() {
+        viewModelScope.launch {
+            stopAdhanPlayback()
+            prefsRepo.setMasterMute(true)
+            syncSchedulesAndWidget()
+        }
+    }
+
     fun previewSound(prayerId: PrayerId, soundId: AdhanSoundId) {
         val current = playbackStatus.value
-        if (current.isPlaying && current.prayerId == prayerId && current.soundId == soundId) {
+        if (current.isPlaying && current.soundId == soundId) {
             stopAdhanPlayback()
         } else {
             AdhanPlaybackController.startAdhanPlayback(

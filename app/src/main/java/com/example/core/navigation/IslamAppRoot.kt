@@ -53,6 +53,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.core.designsystem.NocturnalNavBarDark
@@ -65,6 +66,7 @@ import com.example.ui.learn.LearnViewModel
 import com.example.ui.mosques.NearbyMosquesScreen
 import com.example.ui.mosques.NearbyMosquesViewModel
 import com.example.ui.notifications.NotificationSettingsScreen
+import com.example.ui.notifications.SoundPickerScreen
 import com.example.ui.prayer.CalculationSettingsScreen
 import com.example.ui.prayer.CitySearchScreen
 import com.example.ui.prayer.MonthlyTimetableScreen
@@ -270,6 +272,25 @@ fun IslamAppRoot(
                         composable<IslamRoute.NotificationSettings> {
                             NotificationSettingsScreen(
                                 viewModel = prayerViewModel,
+                                onOpenSoundPicker = { prayer ->
+                                    navController.navigate(IslamRoute.SoundPicker(prayer?.name)) {
+                                        popUpTo<IslamRoute.SoundPicker> { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable<IslamRoute.SoundPicker> { entry ->
+                            val args = entry.toRoute<IslamRoute.SoundPicker>()
+                            SoundPickerScreen(
+                                viewModel = prayerViewModel,
+                                initialPrayerName = args.prayerName,
+                                onOpenAdvancedSettings = {
+                                    navController.navigate(IslamRoute.NotificationSettings) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }
@@ -306,7 +327,7 @@ fun IslamAppRoot(
                                 onOpenCitySearch = { navController.navigate(IslamRoute.CitySearch) },
                                 onOpenNearbyMosques = { navController.navigate(IslamRoute.NearbyMosques) },
                                 onOpenCalculationSettings = { navController.navigate(IslamRoute.CalculationSettings) },
-                                onOpenNotificationSettings = { navController.navigate(IslamRoute.NotificationSettings) },
+                                onOpenNotificationSettings = { navController.navigate(IslamRoute.SoundPicker()) },
                                 onOpenTasbih = {
                                     dhikrViewModel.selectSectionTab(DhikrSectionTab.TASBIH)
                                     navigateToTab(TopLevelTab.DHIKR)

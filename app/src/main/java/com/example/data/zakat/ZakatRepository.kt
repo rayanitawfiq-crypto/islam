@@ -20,29 +20,37 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class ZakatRepository(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val db: FirebaseFirestore?,
+    private val auth: FirebaseAuth?
 ) {
+    constructor(db: FirebaseFirestore) : this(db = db, auth = runCatching { Firebase.auth }.getOrNull())
+
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        db = ZakatFirebaseRuntime.firestoreOrNull(context),
+        auth = ZakatFirebaseRuntime.authOrNull(context)
     )
 
+    private fun requireDb(): FirebaseFirestore {
+        return db ?: throw IllegalStateException(
+            "Firebase is not configured in this build. Please include app/google-services.json and rebuild."
+        )
+    }
+
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before accessing Zakat data.")
     }
 
     private fun requireAdminUid(): String {
-        val user = auth.currentUser
+        val user = auth?.currentUser
             ?: throw IllegalStateException("Admin must be signed in with Google.")
         check(user.isZakatAdmin()) { "Only the verified admin account may perform this action." }
         return user.uid
     }
 
     fun observeFundSummary(): Flow<ZakatFundSummary> = flow {
-        val docRef = db.collection(COLLECTION_ZAKAT_FUND).document(DOC_SUMMARY)
+        val database = requireDb()
+        val docRef = database.collection(COLLECTION_ZAKAT_FUND).document(DOC_SUMMARY)
         emitAll(
             docRef.snapshots()
                 .map { snapshot ->
@@ -70,11 +78,12 @@ class ZakatRepository(
     }
 
     fun observeUserSubmissions(userId: String): Flow<List<ZakatSubmission>> = flow {
+        val database = requireDb()
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = COLLECTION_ZAKAT_SUBMISSIONS
         emitAll(
-            db.collection(path)
+            database.collection(path)
                 .whereEqualTo("userId", userId)
                 .snapshots()
                 .map { snapshot ->
@@ -89,7 +98,7 @@ class ZakatRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -98,10 +107,11 @@ class ZakatRepository(
     }
 
     fun observeAllSubmissionsForAdmin(): Flow<List<ZakatSubmission>> = flow {
+        val database = requireDb()
         val adminUid = requireAdminUid()
         val path = COLLECTION_ZAKAT_SUBMISSIONS
         emitAll(
-            db.collection(path)
+            database.collection(path)
                 .snapshots()
                 .map { snapshot ->
                     snapshot.toObjects(
@@ -123,7 +133,7 @@ class ZakatRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == adminUid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == adminUid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -139,6 +149,7 @@ class ZakatRepository(
     ): Result<Unit> {
         var docPath = COLLECTION_ZAKAT_SUBMISSIONS
         return try {
+            val database = requireDb()
             val uid = requireUserId()
             val cleanName = donorName.trim().take(80)
             require(cleanName.isNotEmpty()) { "Donor name is required" }
@@ -146,7 +157,7 @@ class ZakatRepository(
             require(screenshotBase64.length in 100..600_000) { "Invalid receipt screenshot" }
             val cleanNote = note?.trim()?.take(300)?.takeIf { it.isNotEmpty() }
 
-            val docRef = db.collection(COLLECTION_ZAKAT_SUBMISSIONS).document()
+            val docRef = database.collection(COLLECTION_ZAKAT_SUBMISSIONS).document()
             docPath = docRef.path
 
             val payload = mutableMapOf<String, Any>(
@@ -175,9 +186,10 @@ class ZakatRepository(
     suspend fun deletePendingSubmission(submissionId: String): Result<Unit> {
         val docPath = "$COLLECTION_ZAKAT_SUBMISSIONS/$submissionId"
         return try {
+            val database = requireDb()
             requireUserId()
             require(submissionId.isNotBlank()) { "Submission ID required" }
-            db.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submissionId).delete().await()
+            database.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submissionId).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -190,12 +202,13 @@ class ZakatRepository(
     suspend fun approveSubmission(submission: ZakatSubmission): Result<Unit> {
         val docPath = "$COLLECTION_ZAKAT_SUBMISSIONS/${submission.id}"
         return try {
+            val database = requireDb()
             val adminUid = requireAdminUid()
             require(submission.id.isNotBlank()) { "Submission ID required" }
-            val subRef = db.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submission.id)
-            val summaryRef = db.collection(COLLECTION_ZAKAT_FUND).document(DOC_SUMMARY)
+            val subRef = database.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submission.id)
+            val summaryRef = database.collection(COLLECTION_ZAKAT_FUND).document(DOC_SUMMARY)
 
-            db.runTransaction { tx ->
+            database.runTransaction { tx ->
                 val subSnap = tx.get(subRef)
                 val currentStatus = subSnap.getString("status") ?: ZakatSubmissionStatus.PENDING.name
                 check(currentStatus == ZakatSubmissionStatus.PENDING.name) {
@@ -250,9 +263,10 @@ class ZakatRepository(
     suspend fun rejectSubmission(submissionId: String): Result<Unit> {
         val docPath = "$COLLECTION_ZAKAT_SUBMISSIONS/$submissionId"
         return try {
+            val database = requireDb()
             val adminUid = requireAdminUid()
             require(submissionId.isNotBlank()) { "Submission ID required" }
-            db.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submissionId)
+            database.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submissionId)
                 .update(
                     mapOf(
                         "status" to ZakatSubmissionStatus.REJECTED.name,
@@ -273,9 +287,10 @@ class ZakatRepository(
     suspend fun deleteSubmissionAsAdmin(submissionId: String): Result<Unit> {
         val docPath = "$COLLECTION_ZAKAT_SUBMISSIONS/$submissionId"
         return try {
+            val database = requireDb()
             requireAdminUid()
             require(submissionId.isNotBlank()) { "Submission ID required" }
-            db.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submissionId).delete().await()
+            database.collection(COLLECTION_ZAKAT_SUBMISSIONS).document(submissionId).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -292,11 +307,12 @@ class ZakatRepository(
     ): Result<Unit> {
         val docPath = "$COLLECTION_ZAKAT_FUND/$DOC_SUMMARY"
         return try {
+            val database = requireDb()
             val adminUid = requireAdminUid()
-            val summaryRef = db.collection(COLLECTION_ZAKAT_FUND).document(DOC_SUMMARY)
+            val summaryRef = database.collection(COLLECTION_ZAKAT_FUND).document(DOC_SUMMARY)
             val cleanNote = ramadanNote?.trim()?.take(500)
 
-            db.runTransaction { tx ->
+            database.runTransaction { tx ->
                 val snap = tx.get(summaryRef)
                 val oldTotal = snap.getLong("totalAmountIqd") ?: 0L
                 val oldCount = snap.getLong("approvedCount") ?: 0L

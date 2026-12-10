@@ -16,6 +16,7 @@ sealed interface IslamRoute {
     @Serializable data object MonthlyTimetable : IslamRoute
     @Serializable data object CalculationSettings : IslamRoute
     @Serializable data object NotificationSettings : IslamRoute
+    @Serializable data class SoundPicker(val prayerName: String? = null) : IslamRoute
     @Serializable data object NearbyMosques : IslamRoute
     @Serializable data object Settings : IslamRoute
     @Serializable data object Donate : IslamRoute

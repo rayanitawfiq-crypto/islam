@@ -15,10 +15,12 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +47,43 @@ fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     awaitClose { removeAuthStateListener(listener) }
 }
 
+object ZakatFirebaseRuntime {
+    private const val TAG = "ZakatFirebaseRuntime"
+
+    fun ensureFirebaseApp(context: Context): FirebaseApp? {
+        val appContext = context.applicationContext ?: context
+        val existing = runCatching { FirebaseApp.getApps(appContext).firstOrNull() }.getOrNull()
+        if (existing != null) return existing
+        return runCatching { FirebaseApp.initializeApp(appContext) }
+            .onFailure { Log.w(TAG, "FirebaseApp unavailable: ${it.message}") }
+            .getOrNull()
+    }
+
+    fun authOrNull(context: Context): FirebaseAuth? {
+        ensureFirebaseApp(context) ?: return null
+        return runCatching { Firebase.auth }
+            .onFailure { Log.w(TAG, "FirebaseAuth unavailable: ${it.message}") }
+            .getOrNull()
+    }
+
+    fun firestoreOrNull(context: Context): FirebaseFirestore? {
+        ensureFirebaseApp(context) ?: return null
+        val appContext = context.applicationContext ?: context
+        return runCatching {
+            val dbId = appContext.getString(R.string.firestore_database_id)
+            FirebaseFirestore.getInstance(dbId)
+        }.onFailure {
+            Log.w(TAG, "FirebaseFirestore unavailable: ${it.message}")
+        }.getOrNull()
+    }
+
+    fun credentialManagerOrNull(context: Context): CredentialManager? {
+        return runCatching { CredentialManager.create(context) }
+            .onFailure { Log.w(TAG, "CredentialManager unavailable: ${it.message}") }
+            .getOrNull()
+    }
+}
+
 sealed interface GoogleSignInOutcome {
     data object Success : GoogleSignInOutcome
     data object Cancelled : GoogleSignInOutcome
@@ -56,15 +95,17 @@ object ZakatAuthHelper {
 
     suspend fun attemptAutoSignIn(
         context: Context,
-        credentialManager: CredentialManager
+        credentialManager: CredentialManager?
     ): Boolean {
-        val auth = Firebase.auth
+        val cm = credentialManager ?: return false
+        val auth = ZakatFirebaseRuntime.authOrNull(context) ?: return false
         if (auth.currentUser != null) return true
         val clientId = try {
             context.getString(R.string.default_web_client_id)
         } catch (_: Exception) {
             return false
         }
+        if (clientId.isBlank() || clientId == "placeholder_web_client_id") return false
         val activity = context.findActivity() ?: return false
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)
@@ -75,7 +116,7 @@ object ZakatAuthHelper {
             .addCredentialOption(googleIdOption)
             .build()
         return try {
-            val cred = credentialManager.getCredential(activity, request).credential
+            val cred = cm.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
                 auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
@@ -90,12 +131,19 @@ object ZakatAuthHelper {
 
     suspend fun signInWithGoogleInteractive(
         context: Context,
-        credentialManager: CredentialManager
+        credentialManager: CredentialManager?
     ): GoogleSignInOutcome {
+        val auth = ZakatFirebaseRuntime.authOrNull(context)
+            ?: return GoogleSignInOutcome.Error(context.getString(R.string.zakat_firebase_unavailable))
+        val cm = credentialManager
+            ?: return GoogleSignInOutcome.Error(context.getString(R.string.zakat_firebase_unavailable))
         val clientId = try {
             context.getString(R.string.default_web_client_id)
         } catch (_: Exception) {
-            return GoogleSignInOutcome.Error("Google Sign-In configuration missing.")
+            return GoogleSignInOutcome.Error(context.getString(R.string.zakat_firebase_unavailable))
+        }
+        if (clientId.isBlank() || clientId == "placeholder_web_client_id") {
+            return GoogleSignInOutcome.Error(context.getString(R.string.zakat_firebase_unavailable))
         }
         val activity = context.findActivity()
             ?: return GoogleSignInOutcome.Error("Activity context unavailable for Google Sign-In.")
@@ -106,10 +154,10 @@ object ZakatAuthHelper {
             .build()
 
         return try {
-            val cred = credentialManager.getCredential(activity, request).credential
+            val cred = cm.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 GoogleSignInOutcome.Success
             } else {
                 GoogleSignInOutcome.Error("Unexpected credential type.")
@@ -123,14 +171,17 @@ object ZakatAuthHelper {
         }
     }
 
-    suspend fun signOutWithCleanup(credentialManager: CredentialManager) {
+    suspend fun signOutWithCleanup(
+        credentialManager: CredentialManager?,
+        auth: FirebaseAuth? = null
+    ) {
         withContext(NonCancellable) {
             try {
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                credentialManager?.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                runCatching { (auth ?: Firebase.auth).signOut() }
             }
         }
     }

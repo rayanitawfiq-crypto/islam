@@ -54,7 +54,7 @@ class AdhanPlaybackService : Service() {
         val isPreview = intent?.getBooleanExtra(EXTRA_IS_PREVIEW, false) ?: false
 
         val resolved = AdhanAudioResolver.resolve(this, soundId)
-        val notification = buildNotification(prayerId, isPreview, !resolved.isBundledFilePresent)
+        val notification = buildNotification(prayerId, soundId, isPreview, !resolved.isBundledFilePresent)
 
         ServiceCompat.startForeground(
             this,
@@ -74,6 +74,7 @@ class AdhanPlaybackService : Service() {
 
     private fun buildNotification(
         prayerId: PrayerId,
+        soundId: AdhanSoundId,
         isPreview: Boolean,
         usingFallback: Boolean
     ) = run {
@@ -99,7 +100,7 @@ class AdhanPlaybackService : Service() {
         val body = if (usingFallback) {
             getString(R.string.notif_fallback_body)
         } else {
-            getString(R.string.notif_adhan_playing_body)
+            "${getString(R.string.notif_adhan_playing_body)} · ${getString(soundId.subtitleRes)}"
         }
 
         NotificationCompat.Builder(this, NotificationChannels.CHANNEL_ADHAN_PLAYBACK)
