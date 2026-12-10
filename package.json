@@ -5,5 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node web/build.mjs"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
   }
 }

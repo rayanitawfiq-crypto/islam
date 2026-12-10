@@ -41,6 +41,13 @@ function copyDir(from, to) {
 
 copyDir(srcDir, distDir);
 
+// Bundle Leaflet from node_modules into dist/vendor/leaflet
+const leafletSrc = path.join(rootDir, "node_modules", "leaflet", "dist");
+if (fs.existsSync(leafletSrc)) {
+  const leafletDst = path.join(distDir, "vendor", "leaflet");
+  copyDir(leafletSrc, leafletDst);
+}
+
 // Inject <base href="..."> in dist/index.html for subpath hosting (e.g. /islam/)
 const indexPath = path.join(distDir, "index.html");
 let indexHtml = fs.readFileSync(indexPath, "utf8");
@@ -49,8 +56,19 @@ if (!indexHtml.includes("<base ")) {
     "<head>",
     `<head>\n  <base href="${basePath}" />`
   );
-  fs.writeFileSync(indexPath, indexHtml, "utf8");
 }
+if (fs.existsSync(leafletSrc)) {
+  indexHtml = indexHtml
+    .replace(
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""',
+      './vendor/leaflet/leaflet.css"'
+    )
+    .replace(
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""',
+      './vendor/leaflet/leaflet.js"'
+    );
+}
+fs.writeFileSync(indexPath, indexHtml, "utf8");
 
 // Update manifest start_url and scope to match basePath
 const manifestPath = path.join(distDir, "manifest.webmanifest");
