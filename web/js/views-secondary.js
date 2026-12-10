@@ -607,7 +607,7 @@ export function renderZakatAdminView(state, ctx) {
     <div class="card" style="display:grid; gap:10px; line-height:1.6; font-size:13.5px; color:var(--ink-muted);">
       <strong style="color:var(--secondary);">🔒 Verified Android Admin Required</strong>
       <div>${t(state.lang, "zakatWebNotice")}</div>
-      <div>Verified admin accounts (`malik.iismat87@gmail.com` / `rayanitawfiq@gmail.com`) approve receipts and update totals inside the signed Android app.</div>
+      <div>Verified admin accounts (<b>malik.iismat87@gmail.com</b> / <b>rayanitawfiq@gmail.com</b>) approve receipts and update totals inside the signed Android app.</div>
       <a class="pill-btn outline-gold" style="text-decoration:none;" target="_blank" rel="noopener" href="https://github.com/Malik-1987/islam">🤖 ${t(state.lang, "downloadApkBtn")}</a>
     </div>
   `;

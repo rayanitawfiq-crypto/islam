@@ -21,6 +21,7 @@ const rootDir = process.cwd();
 const srcDir = path.join(rootDir, "web");
 const distDir = path.join(rootDir, "dist");
 const basePath = parseBasePath();
+const buildStamp = Date.now().toString(36);
 
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir, { recursive: true });
@@ -44,39 +45,39 @@ copyDir(srcDir, distDir);
 // Bundle Leaflet from node_modules into dist/vendor/leaflet
 const leafletSrc = path.join(rootDir, "node_modules", "leaflet", "dist");
 if (fs.existsSync(leafletSrc)) {
-  const leafletDst = path.join(distDir, "vendor", "leaflet");
-  copyDir(leafletSrc, leafletDst);
+  copyDir(leafletSrc, path.join(distDir, "vendor", "leaflet"));
 }
 
-// Inject <base href="..."> in dist/index.html for subpath hosting (e.g. /islam/)
+// Keep all paths relative (./) so site works at any repo subpath (/islam/, /Islam/, /),
+// and add cache-busting query string on styles.css + app.js
 const indexPath = path.join(distDir, "index.html");
 let indexHtml = fs.readFileSync(indexPath, "utf8");
-if (!indexHtml.includes("<base ")) {
-  indexHtml = indexHtml.replace(
-    "<head>",
-    `<head>\n  <base href="${basePath}" />`
-  );
-}
 if (fs.existsSync(leafletSrc)) {
   indexHtml = indexHtml
-    .replace(
-      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""',
-      './vendor/leaflet/leaflet.css"'
-    )
-    .replace(
-      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""',
-      './vendor/leaflet/leaflet.js"'
-    );
+    .replace("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "./vendor/leaflet/leaflet.css")
+    .replace("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "./vendor/leaflet/leaflet.js")
+    .replaceAll(' crossorigin=""', "");
 }
+indexHtml = indexHtml
+  .replace('href="./styles.css"', `href="./styles.css?v=${buildStamp}"`)
+  .replace('src="./js/app.js"', `src="./js/app.js?v=${buildStamp}"`);
 fs.writeFileSync(indexPath, indexHtml, "utf8");
 
-// Update manifest start_url and scope to match basePath
+// Stamp Service Worker cache version so every deploy busts old cache automatically
+const swPath = path.join(distDir, "sw.js");
+if (fs.existsSync(swPath)) {
+  let swText = fs.readFileSync(swPath, "utf8");
+  swText = swText.replace('const CACHE_NAME = "islam-pwa-v3";', `const CACHE_NAME = "islam-pwa-${buildStamp}";`);
+  fs.writeFileSync(swPath, swText, "utf8");
+}
+
+// Keep manifest paths relative so Add-to-Home-Screen works across any GitHub Pages subpath
 const manifestPath = path.join(distDir, "manifest.webmanifest");
 if (fs.existsSync(manifestPath)) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  manifest.start_url = basePath;
-  manifest.scope = basePath;
+  manifest.start_url = "./";
+  manifest.scope = "./";
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
 }
 
-console.log(`Built ./dist successfully with base path: ${basePath}`);
+console.log(`Built ./dist successfully (base hint: ${basePath}, stamp: ${buildStamp})`);

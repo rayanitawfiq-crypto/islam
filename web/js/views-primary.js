@@ -166,7 +166,10 @@ export function renderPrayerView(state, ctx) {
 export function renderQuranView(state, ctx) {
   const ayahs = ctx.quranPageCache[state.quranPage];
   const primarySurah = [...SURAHS].reverse().find((s) => s[3] <= state.quranPage) || SURAHS[0];
-  const currentJuz = JUZ_PAGES.findLastIndex((p) => p <= state.quranPage) + 1;
+  let currentJuz = 1;
+  for (let i = 0; i < JUZ_PAGES.length; i++) {
+    if (JUZ_PAGES[i] <= state.quranPage) currentJuz = i + 1;
+  }
   const bookmarked = (state.quranBookmarks || []).includes(state.quranPage);
   const reciter = RECITERS.find((r) => r.id === state.quranReciterId) || RECITERS[0];
 

@@ -91,14 +91,33 @@ const defaultState = {
   bestQuizPercent: 0
 };
 
+const VALID_ROUTES = new Set([
+  "prayer", "quran", "qibla", "dhikr", "learn",
+  "city-search", "monthly", "calc-settings", "notif-settings",
+  "sound-picker", "mosques", "settings", "donate", "zakat",
+  "zakat-send", "zakat-admin"
+]);
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("islam_web_state_v1");
-    if (!raw) return structuredClone(defaultState);
+    if (!raw) return deepClone(defaultState);
     const parsed = JSON.parse(raw);
+    const validLang = LANGUAGES.some((l) => l.tag === parsed.lang) ? parsed.lang : defaultState.lang;
+    const validCity =
+      parsed.city && Number.isFinite(Number(parsed.city.lat)) && Number.isFinite(Number(parsed.city.lon))
+        ? { ...DEFAULT_CITY, ...parsed.city, tz: parsed.city.tz || DEFAULT_CITY.tz }
+        : { ...DEFAULT_CITY };
     return {
-      ...structuredClone(defaultState),
+      ...deepClone(defaultState),
       ...parsed,
+      lang: validLang,
+      theme: parsed.theme === "light" ? "light" : "dark",
+      city: validCity,
       calc: {
         ...defaultState.calc,
         ...(parsed.calc || {}),
@@ -114,13 +133,13 @@ function loadSavedState() {
       }
     };
   } catch {
-    return structuredClone(defaultState);
+    return deepClone(defaultState);
   }
 }
 
 let state = loadSavedState();
 const initialHash = (window.location.hash || "").replace(/^#\/?/, "");
-let activeRoute = initialHash || "prayer";
+let activeRoute = VALID_ROUTES.has(initialHash) ? initialHash : "prayer";
 let routeStack = [];
 
 const ctx = {
@@ -201,7 +220,7 @@ function navigateTo(route, pushStack = true) {
   if (route === "city-search") fetchCities();
   ctx.modal = null;
   render();
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo(0, 0);
 }
 
 function goBack() {
@@ -1073,18 +1092,33 @@ setInterval(() => {
   if (pg) pg.style.width = `${Math.round(sched.progress * 100)}%`;
 }, 1000);
 
-// Boot
-countCachedQuranPages();
+// Boot with fail-safe splash dismiss and corrupted-storage recovery
+setTimeout(() => {
+  document.getElementById("splash-overlay")?.classList.add("fade-out");
+}, 950);
+
+try {
+  countCachedQuranPages();
+  render();
+  window.__ISLAM_APP_READY__ = true;
+} catch {
+  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  state = deepClone(defaultState);
+  activeRoute = "prayer";
+  render();
+  window.__ISLAM_APP_READY__ = true;
+}
+
 fetchCities();
 fetchDhikrData();
 fetchLocalMushaf();
 fetchZakatSummary();
-render();
-
-setTimeout(() => {
-  document.getElementById("splash-overlay")?.classList.add("fade-out");
-}, 1250);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker
+    .register("./sw.js")
+    .then((reg) => {
+      reg.update().catch(() => {});
+    })
+    .catch(() => {});
 }
